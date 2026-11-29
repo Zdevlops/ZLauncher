@@ -50,8 +50,8 @@ export default function LaunchOverlay({ game, steps, onDone, onCancel }: LaunchO
             />
             <defs>
               <linearGradient id="lg" x1="0" y1="0" x2="96" y2="96">
-                <stop stopColor="#FF2438" />
-                <stop offset="1" stopColor="#FF2438" stopOpacity="0" />
+                <stop stopColor="rgb(var(--acc-rgb))" />
+                <stop offset="1" stopColor="rgb(var(--acc-rgb))" stopOpacity="0" />
               </linearGradient>
             </defs>
           </svg>

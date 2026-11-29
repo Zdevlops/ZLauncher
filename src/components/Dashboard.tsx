@@ -53,7 +53,7 @@ export default function Dashboard({
 
       {/* README */}
       <section className="mt-6 relative rounded-2xl border border-line bg-sf p-5 lg:p-6 overflow-hidden">
-        <span className="absolute left-0 top-5 bottom-5 w-[3px] rounded-full bg-red shadow-[0_0_14px_rgba(255,36,56,.8)]" />
+        <span className="absolute left-0 top-5 bottom-5 w-[3px] rounded-full bg-red shadow-[0_0_14px_rgba(var(--acc-rgb),.8)]" />
         <div className="pl-4">
           <div className="flex flex-wrap items-start justify-between gap-3">
             <div className="min-w-0">

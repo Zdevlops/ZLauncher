@@ -1,4 +1,5 @@
 import type { AppInfo, EmulatorInfo } from "../lib/types";
+import { isAndroid } from "../lib/api";
 import Switch from "./Switch";
 
 interface SettingsPageProps {
@@ -9,13 +10,21 @@ interface SettingsPageProps {
   onRestore: () => void;
 }
 
-const PREF_DEFS: [string, string, string][] = [
-  ["autostart", "Mulai dengan Windows", "Buka launcher saat login"],
-  ["tray", "Minimize ke tray", "Jalan di background"],
-  ["auto_emulator", "Auto-detect emulator", "Scan Gameloop, BlueStacks, MSI, LDPlayer"],
-  ["auto_restore", "Auto-restore saat exit", "Kembalikan tweak ketika game ditutup"],
-  ["overlay", "Telemetry overlay", "Tampilkan FPS & suhu di atas game"],
-];
+const PREF_DEFS: [string, string, string][] = isAndroid
+  ? [
+      ["autostart", "Mulai saat boot", "Buka launcher saat perangkat menyala"],
+      ["tray", "Notifikasi ringkas", "Sembunyikan notifikasi rutin"],
+      ["auto_emulator", "Scan otomatis", "Deteksi game baru yang terinstall"],
+      ["auto_restore", "Auto-restore saat exit", "Kembalikan mode fokus ketika game ditutup"],
+      ["overlay", "Telemetry overlay", "Tampilkan FPS & suhu di atas game"],
+    ]
+  : [
+      ["autostart", "Mulai dengan Windows", "Buka launcher saat login"],
+      ["tray", "Minimize ke tray", "Jalan di background"],
+      ["auto_emulator", "Auto-detect emulator", "Scan Gameloop, BlueStacks, MSI, LDPlayer"],
+      ["auto_restore", "Auto-restore saat exit", "Kembalikan tweak ketika game ditutup"],
+      ["overlay", "Telemetry overlay", "Tampilkan FPS & suhu di atas game"],
+    ];
 
 export default function SettingsPage({
   prefs,
@@ -52,7 +61,7 @@ export default function SettingsPage({
         </div>
       </div>
 
-      <div className="mt-3 rounded-2xl border border-line bg-sf overflow-hidden">
+      <div className={isAndroid ? "hidden" : "mt-3 rounded-2xl border border-line bg-sf overflow-hidden"}>
         <div className="px-4 py-3 border-b border-line text-[10px] font-mono tracking-[0.22em] text-mu">
           EMULATOR PATH
         </div>
@@ -87,7 +96,9 @@ export default function SettingsPage({
           <div>
             <div className="text-[13px] font-medium">Restore semua tweak</div>
             <div className="text-[11px] text-mu mt-0.5">
-              Kembalikan registry, XML, dan power plan ke nilai asli.
+              {isAndroid
+                ? "Matikan mode fokus dan kembalikan pengaturan ke kondisi awal."
+                : "Kembalikan registry, XML, dan power plan ke nilai asli."}
             </div>
           </div>
           <button

@@ -25,7 +25,7 @@ export default function Telemetry({ stats }: { stats: SystemStats | null }) {
             className="flex-1 rounded-sm eq"
             style={{
               height: `${b.h}%`,
-              background: "linear-gradient(to top, rgba(179,18,31,0.5), rgba(255,36,56,0.62))",
+              background: "linear-gradient(to top, rgba(var(--acc2-rgb),0.5), rgba(var(--acc-rgb),0.62))",
               animationDelay: `${b.d.toFixed(2)}s`,
             }}
           />

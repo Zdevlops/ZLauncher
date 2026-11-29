@@ -8,3 +8,13 @@ icon_src.png
 out
 *.log
 .DS_Store
+
+# android
+dist-android
+android/.gradle
+android/build
+android/app/build
+android/local.properties
+android/app/src/main/assets/www
+android/app/src/main/assets/*.tmp
+*.apk

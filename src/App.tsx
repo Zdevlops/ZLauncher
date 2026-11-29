@@ -78,7 +78,7 @@ export default function App() {
     let alive = true;
     (async () => {
       try {
-        if (!api.isTauri) throw new Error("preview");
+        if (!api.hasBackend) throw new Error("preview");
         const [gs, mx, em, ai] = await Promise.all([
           api.detectGames(),
           api.featureMatrix(),
@@ -112,7 +112,7 @@ export default function App() {
     let alive = true;
     const tick = async () => {
       try {
-        if (!api.isTauri) throw new Error("preview");
+        if (!api.hasBackend) throw new Error("preview");
         const s = await api.systemStats();
         if (alive) setStats(s);
       } catch {
@@ -153,14 +153,14 @@ export default function App() {
       }));
       const t = (tweaks[gameId] ?? []).find((x) => x.id === tweakId);
       try {
-        if (!api.isTauri) throw new Error("preview");
+        if (!api.hasBackend) throw new Error("preview");
         const updated = await api.setTweak(gameId, tweakId, next);
         setTweaks((prev) => ({ ...prev, [gameId]: updated }));
         const after = updated.find((x) => x.id === tweakId);
         if (after?.note) say(after.note);
         else say(`${t?.name ?? tweakId} ${next ? "aktif" : "nonaktif"}`);
       } catch (e) {
-        if (api.isTauri) {
+        if (api.hasBackend) {
           setTweaks((prev) => ({
             ...prev,
             [gameId]: (prev[gameId] ?? []).map((x) =>
@@ -179,7 +179,7 @@ export default function App() {
   const onAdd = useCallback(
     async (id: string) => {
       try {
-        if (!api.isTauri) throw new Error("preview");
+        if (!api.hasBackend) throw new Error("preview");
         const gs = await api.addGame(id);
         setGames(gs);
         await loadTweaks(gs);
@@ -207,7 +207,7 @@ export default function App() {
             ? ["Deteksi client Roblox", "Backup GlobalBasicSettings", "Terapkan FPS cap", "Set prioritas CPU", "Siap"]
             : ["Deteksi proses", "Backup nilai registry", "Terapkan power plan", "Boost aktif"];
       try {
-        if (!api.isTauri) throw new Error("preview");
+        if (!api.hasBackend) throw new Error("preview");
         const r = await api.launchGame(id);
         setLaunching({ game: g, steps: r.steps.length ? r.steps : fallback });
         if (!r.ok) say(r.message);
@@ -222,7 +222,7 @@ export default function App() {
     async (id: string) => {
       const g = games.find((x) => x.id === id);
       try {
-        if (!api.isTauri) throw new Error("preview");
+        if (!api.hasBackend) throw new Error("preview");
         const r = await api.boostGame(id);
         await loadTweaks(games);
         say(r.ok ? `Boost diterapkan · ${r.applied} tweak` : r.messages.join(" · ") || "Boost gagal");
@@ -240,7 +240,7 @@ export default function App() {
   const doRestore = useCallback(async () => {
     setConfirmRestore(false);
     try {
-      if (!api.isTauri) throw new Error("preview");
+      if (!api.hasBackend) throw new Error("preview");
       const r = await api.restoreAll();
       await loadTweaks(games);
       say(r.ok ? `Semua tweak dikembalikan (${r.applied})` : r.messages.join(" · ") || "Restore gagal");
@@ -388,7 +388,11 @@ export default function App() {
       {confirmRestore && (
         <ConfirmDialog
           title="Restore semua tweak?"
-          body="Semua perubahan registry, XML, dan power plan akan dikembalikan ke nilai asli."
+          body={
+            api.isAndroid
+              ? "Mode fokus dimatikan dan semua pengaturan kembali ke kondisi awal."
+              : "Semua perubahan registry, XML, dan power plan akan dikembalikan ke nilai asli."
+          }
           confirmLabel="Ya, restore"
           onConfirm={doRestore}
           onCancel={() => setConfirmRestore(false)}

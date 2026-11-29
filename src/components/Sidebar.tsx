@@ -55,7 +55,7 @@ export default function Sidebar({
       } lg:translate-x-0 fixed lg:relative inset-y-0 left-0 z-[55] lg:z-auto`}
       style={
         open
-          ? { boxShadow: "24px 0 70px rgba(0,0,0,.85), 1px 0 0 rgba(255,36,56,.18)" }
+          ? { boxShadow: "24px 0 70px rgba(0,0,0,.85), 1px 0 0 rgba(var(--acc-rgb),.18)" }
           : undefined
       }
       aria-label="Sidebar"
@@ -63,7 +63,7 @@ export default function Sidebar({
       <div className="px-5 pt-5 pb-4 flex items-center gap-3">
         <div className="relative h-9 w-9 grid place-items-center rounded-[10px] bg-red/10 border border-red/[0.35]">
           <IconBolt size={17} className="text-red" />
-          <span className="absolute inset-0 rounded-[10px] shadow-[0_0_18px_-4px_rgba(255,36,56,.9)]" />
+          <span className="absolute inset-0 rounded-[10px] shadow-[0_0_18px_-4px_rgba(var(--acc-rgb),.9)]" />
         </div>
         <div className="leading-none min-w-0">
           <div className="font-disp font-bold text-[19px] tracking-[0.02em] uppercase">ZLauncher</div>
@@ -74,7 +74,7 @@ export default function Sidebar({
       <div className="px-4 pb-4">
         <button
           onClick={onAddGame}
-          className="w-full h-11 rounded-[10px] bg-red text-white font-semibold text-[13.5px] flex items-center justify-center gap-2 hover:brightness-110 active:scale-[0.985] transition shadow-[0_10px_30px_-12px_rgba(255,36,56,.95)]"
+          className="w-full h-11 rounded-[10px] bg-red text-white font-semibold text-[13.5px] flex items-center justify-center gap-2 hover:brightness-110 active:scale-[0.985] transition shadow-[0_10px_30px_-12px_rgba(var(--acc-rgb),.95)]"
         >
           <IconPlus size={15} />
           Add Game

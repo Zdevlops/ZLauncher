@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { isAndroid } from "../lib/api";
 import type { DetectedGame } from "../lib/types";
 import Tile from "./Tile";
 import { IconCheck, IconClose, IconPlus, IconSpin } from "./Icons";
@@ -29,7 +30,7 @@ export default function AddGameModal({ games, onAdd, onClose }: AddGameModalProp
   return (
     <div className="fixed inset-0 z-[80] flex items-center justify-center p-4">
       <div className="absolute inset-0 bg-black/80 backdrop-blur-sm" onClick={onClose} />
-      <div className="relative w-full max-w-lg rounded-2xl bg-sf border border-line2 shadow-[0_40px_120px_-20px_rgba(255,36,56,.35)] overflow-hidden fade-up">
+      <div className="relative w-full max-w-lg rounded-2xl bg-sf border border-line2 shadow-[0_40px_120px_-20px_rgba(var(--acc-rgb),.35)] overflow-hidden fade-up">
         <div className="px-5 pt-5 pb-4 border-b border-line flex items-start justify-between">
           <div>
             <h2 className="font-disp text-[22px] font-bold uppercase tracking-wide leading-none">
@@ -61,7 +62,9 @@ export default function AddGameModal({ games, onAdd, onClose }: AddGameModalProp
           <div className="min-w-0 flex-1">
             <div className="text-[11.5px] font-medium">
               {scanning
-                ? "Scanning Steam · Epic · Emulator · Registry"
+                ? isAndroid
+                  ? "Scanning aplikasi terinstal di perangkat"
+                  : "Scanning Steam · Epic · Emulator · Registry"
                 : `Scan selesai · ${found.length} game ditemukan`}
             </div>
             <div className="h-1 rounded-full bg-line mt-1.5 overflow-hidden">
@@ -71,7 +74,9 @@ export default function AddGameModal({ games, onAdd, onClose }: AddGameModalProp
               />
             </div>
           </div>
-          <span className="text-[10px] font-mono text-mu flex-none">4 sources</span>
+          <span className="text-[10px] font-mono text-mu flex-none">
+            {isAndroid ? "PackageManager" : "4 sources"}
+          </span>
         </div>
 
         <div className="p-3 max-h-[46vh] overflow-y-auto space-y-1">

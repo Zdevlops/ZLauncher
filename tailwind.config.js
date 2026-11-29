@@ -12,9 +12,9 @@ export default {
         line2: "#2A2A33",
         tx: "#EDEDF0",
         mu: "#77778A",
-        red: "#FF2438",
-        red2: "#B3121F",
-        red3: "#FF6474",
+        red: "rgb(var(--acc-rgb) / <alpha-value>)",
+        red2: "rgb(var(--acc2-rgb) / <alpha-value>)",
+        red3: "rgb(var(--acc3-rgb) / <alpha-value>)",
         ok: "#3FD07A",
       },
       fontFamily: {

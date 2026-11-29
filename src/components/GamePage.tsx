@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { isAndroid } from "../lib/api";
 import type { DetectedGame, TweakDef } from "../lib/types";
 import Tile from "./Tile";
 import Switch from "./Switch";
@@ -17,13 +18,26 @@ interface GamePageProps {
 export default function GamePage({ game, tweaks, onToggle, onLaunch, onBoost }: GamePageProps) {
   const [tab, setTab] = useState<Tab>("overview");
   const onN = tweaks.filter((t) => t.on).length;
-  const mode = game.kind === "generic" ? "BOOST" : game.kind === "ff" ? "EMULATOR" : "NATIVE";
+  const mode = isAndroid
+    ? game.kind === "generic"
+      ? "BOOST"
+      : "NATIVE"
+    : game.kind === "generic"
+      ? "BOOST"
+      : game.kind === "ff"
+        ? "EMULATOR"
+        : "NATIVE";
 
-  const tabs: [Tab, string][] = [
-    ["overview", "Overview"],
-    ["tweaks", "Tweaks"],
-    ["perf", "Performance"],
-  ];
+  const tabs: [Tab, string][] = isAndroid
+    ? [
+        ["overview", "Overview"],
+        ["tweaks", "Tweaks"],
+      ]
+    : [
+        ["overview", "Overview"],
+        ["tweaks", "Tweaks"],
+        ["perf", "Performance"],
+      ];
 
   return (
     <div className="max-w-5xl mx-auto px-4 lg:px-8 py-6 lg:py-9 fade-up">
@@ -44,7 +58,7 @@ export default function GamePage({ game, tweaks, onToggle, onLaunch, onBoost }: 
           >
             <Tile letter={game.letter} color={game.color} size={92} radius={16} glow />
             <span className="absolute inset-0 rounded-2xl grid place-items-center bg-black/55 opacity-0 group-hover:opacity-100 transition">
-              <span className="h-10 w-10 rounded-full bg-red text-white grid place-items-center shadow-[0_0_24px_rgba(255,36,56,.8)]">
+              <span className="h-10 w-10 rounded-full bg-red text-white grid place-items-center shadow-[0_0_24px_rgba(var(--acc-rgb),.8)]">
                 <IconPlay size={16} />
               </span>
             </span>
@@ -66,11 +80,13 @@ export default function GamePage({ game, tweaks, onToggle, onLaunch, onBoost }: 
               {game.name}
             </h1>
             <p className="text-[12.5px] text-mu mt-2 max-w-xl leading-relaxed">
-              {game.kind === "roblox"
-                ? "Unlock FPS cap lewat client resmi + optimasi CPU/GPU. Tidak menyentuh binary game."
-                : game.kind === "ff"
-                  ? "Auto-launch emulator lalu main. Uncapped VSync, timer 0.5ms, prioritas proses."
-                  : "Tweak sistem generik untuk menstabilkan frame dan menurunkan stutter."}
+              {isAndroid
+                ? "Buka game langsung dari perangkat, plus boost RAM dan mode fokus sebelum main."
+                : game.kind === "roblox"
+                  ? "Unlock FPS cap lewat client resmi + optimasi CPU/GPU. Tidak menyentuh binary game."
+                  : game.kind === "ff"
+                    ? "Auto-launch emulator lalu main. Uncapped VSync, timer 0.5ms, prioritas proses."
+                    : "Tweak sistem generik untuk menstabilkan frame dan menurunkan stutter."}
             </p>
             {game.path && (
               <div className="mt-2.5 flex items-center gap-1.5 text-[10px] font-mono text-mu/70 min-w-0">
@@ -83,7 +99,7 @@ export default function GamePage({ game, tweaks, onToggle, onLaunch, onBoost }: 
           <div className="flex sm:flex-col gap-2 sm:w-[150px] flex-none">
             <button
               onClick={onLaunch}
-              className="flex-1 h-11 rounded-xl bg-red text-white font-semibold text-[13.5px] flex items-center justify-center gap-2 hover:brightness-110 active:scale-[0.98] transition shadow-[0_12px_34px_-14px_rgba(255,36,56,1)]"
+              className="flex-1 h-11 rounded-xl bg-red text-white font-semibold text-[13.5px] flex items-center justify-center gap-2 hover:brightness-110 active:scale-[0.98] transition shadow-[0_12px_34px_-14px_rgba(var(--acc-rgb),1)]"
             >
               <IconPlay size={14} />
               Run
@@ -111,7 +127,7 @@ export default function GamePage({ game, tweaks, onToggle, onLaunch, onBoost }: 
             {label}
             {id === "tweaks" && <span className="ml-1.5 text-[10px] font-mono text-red3">{onN}</span>}
             {tab === id && (
-              <span className="absolute left-2 right-2 -bottom-px h-[2px] bg-red rounded-full shadow-[0_0_8px_rgba(255,36,56,.9)]" />
+              <span className="absolute left-2 right-2 -bottom-px h-[2px] bg-red rounded-full shadow-[0_0_8px_rgba(var(--acc-rgb),.9)]" />
             )}
           </button>
         ))}
@@ -128,7 +144,13 @@ export default function GamePage({ game, tweaks, onToggle, onLaunch, onBoost }: 
 
 function Overview({ game, tweaks }: { game: DetectedGame; tweaks: TweakDef[] }) {
   const onN = tweaks.filter((t) => t.on).length;
-  const mode = game.kind === "generic" ? "Boost" : game.kind === "ff" ? "Emulator" : "Native";
+  const mode = isAndroid
+    ? "Native"
+    : game.kind === "generic"
+      ? "Boost"
+      : game.kind === "ff"
+        ? "Emulator"
+        : "Native";
   const stats: [string, string, string][] = [
     ["TWEAKS AKTIF", `${onN}/${tweaks.length}`, "text-red"],
     ["MODE", mode, "text-tx"],
@@ -235,7 +257,7 @@ function Perf({ game }: { game: DetectedGame }) {
           </div>
           <div className="mt-4 h-1.5 rounded-full bg-line overflow-hidden">
             <div
-              className="h-full rounded-full bg-gradient-to-r from-red2 to-red shadow-[0_0_12px_rgba(255,36,56,.8)]"
+              className="h-full rounded-full bg-gradient-to-r from-red2 to-red shadow-[0_0_12px_rgba(var(--acc-rgb),.8)]"
               style={{ width: "82%" }}
             />
           </div>
