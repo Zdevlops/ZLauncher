@@ -23,6 +23,7 @@ mod ffi {
         pub ull_avail_extended_virtual: u64,
     }
 
+    #[link(name = "kernel32")]
     extern "system" {
         pub fn GlobalMemoryStatusEx(buf: *mut MemoryStatusEx) -> i32;
         pub fn GetSystemTimes(idle: *mut u64, kernel: *mut u64, user: *mut u64) -> i32;

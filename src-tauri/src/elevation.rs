@@ -1,8 +1,8 @@
 #[cfg(windows)]
 mod imp {
-    type Handle = isize;
-    type Bool = i32;
-    type Dword = u32;
+    pub type Handle = isize;
+    pub type Bool = i32;
+    pub type Dword = u32;
 
     pub const TOKEN_QUERY: Dword = 0x0008;
     pub const TOKEN_ELEVATION_CLASS: Dword = 20;

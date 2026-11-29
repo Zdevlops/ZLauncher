@@ -20,6 +20,8 @@ mod ffi {
     pub const WH_GETMESSAGE: i32 = 3;
     pub const WM_NULL: u32 = 0;
 
+    #[link(name = "user32")]
+    #[link(name = "kernel32")]
     extern "system" {
         pub fn OpenProcess(access: Dword, inherit: Bool, pid: Dword) -> Handle;
         pub fn CloseHandle(h: Handle) -> Bool;

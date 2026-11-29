@@ -43,6 +43,8 @@ mod imp {
         }
     }
 
+    #[link(name = "user32")]
+    #[link(name = "kernel32")]
     extern "system" {
         pub fn CreateToolhelp32Snapshot(dwFlags: Dword, th32ProcessID: Dword) -> Handle;
         pub fn Process32FirstW(hSnapshot: Handle, lppe: *mut ProcessEntry32W) -> Bool;
