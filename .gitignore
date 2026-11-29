@@ -1,16 +1,22 @@
 node_modules
 dist
+dist-android
 src-tauri/target
 src-tauri/gen
-hook/target
 src-tauri/hook/ZLauncherHook.dll
+src-tauri/bin/*.exe
+build-native
 icon_src.png
 out
 *.log
 .DS_Store
 
+# .NET
+elevate/bin
+elevate/obj
+elevate/publish
+
 # android
-dist-android
 android/.gradle
 android/build
 android/app/build

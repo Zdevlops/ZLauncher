@@ -25,7 +25,7 @@ export default function Footer({ fps, temp, plan, activeGame }: FooterProps) {
         </span>
       ))}
       <span className="flex-1" />
-      <span className="hidden sm:inline text-mu/40">ZLAUNCHER v0.1.0</span>
+      <span className="hidden sm:inline text-mu/40">ZLAUNCHER</span>
     </footer>
   );
 }

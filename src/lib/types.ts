@@ -52,18 +52,20 @@ export interface ActionReport {
   messages: string[];
 }
 
-export interface FeatureRow {
-  id: string;
-  name: string;
-  platform: string;
-  mode: "NATIVE" | "EMULATOR" | "BOOST";
-  letter: string;
-  color: string;
-  features: string[];
-}
-
 export interface AppInfo {
   version: string;
   admin: boolean;
   os: string;
 }
+
+export interface DoctorReport {
+  ok: boolean;
+  checks: { name: string; ok: boolean; detail: string }[];
+}
+
+export type Prefs = {
+  autostart: boolean;
+  tray: boolean;
+  auto_emulator: boolean;
+  auto_restore: boolean;
+};

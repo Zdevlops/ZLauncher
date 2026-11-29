@@ -11,6 +11,8 @@ pub struct JournalEntry {
     pub hive: Option<String>,
     pub path: String,
     pub name: Option<String>,
+    #[serde(default)]
+    pub vtype: Option<String>,
     pub original: Option<String>,
 }
 

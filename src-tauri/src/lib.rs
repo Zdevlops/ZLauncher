@@ -1,5 +1,9 @@
 pub mod commands;
+pub mod elevation;
+pub mod fpsmem;
 pub mod games;
+pub mod helpers;
+pub mod overlay;
 pub mod state;
 pub mod sysinfo;
 pub mod tweaks;
@@ -15,6 +19,7 @@ pub fn run() {
         .manage(Mutex::new(app_state))
         .setup(|app| {
             commands::init(app.handle())?;
+            overlay::start_reader(app.handle().clone());
             Ok(())
         })
         .invoke_handler(tauri::generate_handler![
@@ -28,8 +33,10 @@ pub fn run() {
             commands::restore_all,
             commands::system_stats,
             commands::list_emulators,
-            commands::feature_matrix,
             commands::app_info,
+            commands::request_elevation,
+            commands::set_fps_overlay,
+            commands::diagnostics,
             commands::open_url,
         ])
         .run(tauri::generate_context!())

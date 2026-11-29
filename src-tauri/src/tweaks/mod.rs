@@ -5,6 +5,9 @@ pub mod registry;
 pub mod roblox;
 pub mod winproc;
 
+use tauri::AppHandle;
+
+use crate::games::catalog::{self, GameKind};
 use crate::state::AppState;
 
 pub struct TweakOutcome {
@@ -12,11 +15,67 @@ pub struct TweakOutcome {
     pub messages: Vec<String>,
 }
 
-pub fn apply_game_tweaks(state: &mut AppState, game_id: &str) -> TweakOutcome {
+pub fn apply_one(
+    app: &AppHandle,
+    state: &mut AppState,
+    game_id: &str,
+    tweak_id: &str,
+) -> Result<String, String> {
+    let spec = catalog::by_id(game_id)
+        .ok_or_else(|| format!("game tidak dikenal: {game_id}"))?;
+    if !spec.tweaks.iter().any(|t| t.id == tweak_id) {
+        return Err(format!("optimize tidak dikenal: {tweak_id}"));
+    }
+
+    match (spec.kind, tweak_id) {
+        (GameKind::Roblox, "fps") => roblox::apply_fps_cap(state, game_id),
+        (GameKind::Roblox, "cpu") => registry::apply_ops(
+            app,
+            state,
+            game_id,
+            "cpu",
+            &[registry::ROBLOX_CPU],
+        )
+        .map(|n| format!("{n} nilai registry")),
+        (GameKind::Roblox, "gpu") => registry::apply_string_ops(
+            app,
+            state,
+            game_id,
+            "gpu",
+            &[registry::ROBLOX_GPU],
+        )
+        .map(|n| format!("{n} nilai registry")),
+        (GameKind::Roblox, "dvr") | (GameKind::Generic, "dvr") => {
+            registry::apply_ops(app, state, game_id, "dvr", registry::DVR_VALUES)
+                .map(|n| format!("{n} nilai GameDVR"))
+        }
+        (GameKind::Ff, "reg") => {
+            registry::apply_ops(app, state, game_id, "reg", registry::DVR_VALUES)
+                .map(|n| format!("{n} nilai registry"))
+        }
+        (GameKind::Roblox, "power") | (GameKind::Generic, "power") => {
+            power::set_ultimate(app, state, game_id)
+        }
+        (GameKind::Ff, "vsync") => {
+            if crate::fpsmem::set_uncap(true) {
+                Ok("SyncInterval dipaksa 0".into())
+            } else {
+                Err("hook FPS belum aktif — jalankan game dulu".into())
+            }
+        }
+        (GameKind::Ff, _) => Ok("diterapkan saat game berjalan".into()),
+        (GameKind::Generic, "cpu") | (GameKind::Generic, "ram") => {
+            Ok("diterapkan saat launch".into())
+        }
+        (_, other) => Ok(format!("{other} diterapkan saat launch")),
+    }
+}
+
+pub fn apply_game_tweaks(app: &AppHandle, state: &mut AppState, game_id: &str) -> TweakOutcome {
     let mut messages = Vec::new();
     let mut applied = 0u32;
 
-    let Some(spec) = crate::games::catalog::by_id(game_id) else {
+    let Some(spec) = catalog::by_id(game_id) else {
         return TweakOutcome {
             applied: 0,
             messages: vec![format!("game tidak dikenal: {game_id}")],
@@ -31,41 +90,14 @@ pub fn apply_game_tweaks(state: &mut AppState, game_id: &str) -> TweakOutcome {
         .collect();
 
     if enabled.is_empty() {
-        messages.push("Tidak ada tweak aktif".into());
-        return TweakOutcome { applied, messages };
+        return TweakOutcome {
+            applied: 0,
+            messages: vec!["Tidak ada optimize aktif".into()],
+        };
     }
 
     for id in enabled {
-        let r: Result<String, String> = match (spec.kind, id) {
-            (crate::games::catalog::GameKind::Roblox, "fps") => {
-                roblox::apply_fps_cap(state, game_id)
-            }
-            (crate::games::catalog::GameKind::Roblox, "cpu")
-            | (crate::games::catalog::GameKind::Roblox, "gpu")
-            | (crate::games::catalog::GameKind::Roblox, "dvr") => {
-                registry::apply_roblox_tweaks(state, game_id).map(|n| format!("{n} nilai"))
-            }
-            (crate::games::catalog::GameKind::Roblox, "power") => power::set_ultimate(state),
-            (crate::games::catalog::GameKind::Ff, "reg") => {
-                registry::apply_ff_registry(state, game_id).map(|n| format!("{n} nilai"))
-            }
-            (crate::games::catalog::GameKind::Ff, _) => {
-                Err("tweak ini diterapkan saat game berjalan".to_string())
-            }
-            (crate::games::catalog::GameKind::Generic, "power") => power::set_ultimate(state),
-            (crate::games::catalog::GameKind::Generic, "dvr") => {
-                let mut n = 0;
-                for (root, path, name, val) in registry::DVR_VALUES.iter() {
-                    if registry::apply_u32(state, game_id, "dvr", *root, *path, *name, *val).is_ok() {
-                        n += 1;
-                    }
-                }
-                Ok(format!("{n} nilai"))
-            }
-            (_, other) => Ok(format!("{other} akan aktif saat launch")),
-        };
-
-        match r {
+        match apply_one(app, state, game_id, id) {
             Ok(msg) => {
                 applied += 1;
                 messages.push(msg);
@@ -79,7 +111,17 @@ pub fn apply_game_tweaks(state: &mut AppState, game_id: &str) -> TweakOutcome {
     TweakOutcome { applied, messages }
 }
 
-pub fn revert_tweak(state: &mut AppState, game_id: &str, tweak_id: &str) -> Result<String, String> {
+pub fn revert_tweak(
+    app: &AppHandle,
+    state: &mut AppState,
+    game_id: &str,
+    tweak_id: &str,
+) -> Result<String, String> {
+    if tweak_id == "vsync" {
+        crate::fpsmem::set_uncap(false);
+        return Ok("VSync kembali normal".into());
+    }
+
     let mut keep = Vec::new();
     let mut target = Vec::new();
     for e in state.journal.entries.drain(..) {
@@ -90,7 +132,8 @@ pub fn revert_tweak(state: &mut AppState, game_id: &str, tweak_id: &str) -> Resu
         }
     }
     state.journal.entries = keep;
-    let (ok, errs) = registry::restore_entries(&target);
+
+    let (ok, errs) = registry::restore_entries(app, &target);
     state.save_journal();
     if errs.is_empty() {
         Ok(format!("{ok} entri dikembalikan"))

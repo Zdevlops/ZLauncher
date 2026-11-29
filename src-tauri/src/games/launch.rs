@@ -1,6 +1,8 @@
 use std::process::Command;
 use std::time::{Duration, Instant};
 
+use tauri::AppHandle;
+
 use super::catalog::{GameKind, GameSpec};
 use super::detect;
 use crate::state::AppState;
@@ -30,7 +32,18 @@ fn spawn_detached(exe: &std::path::Path) -> Result<(), String> {
         .map_err(|e| format!("Gagal menjalankan {}: {e}", exe.display()))
 }
 
-pub fn launch(spec: &'static GameSpec, state: &mut AppState) -> LaunchResult {
+fn attach_hook(state: &AppState, pid: u32, steps: &mut Vec<String>) {
+    if !tweaks::inject::hook_available(state) {
+        steps.push("Hook FPS tidak ada di bundle".into());
+        return;
+    }
+    match tweaks::inject::inject(state, pid) {
+        Ok(msg) => steps.push(msg),
+        Err(e) => steps.push(format!("Hook FPS dilewati: {e}")),
+    }
+}
+
+pub fn launch(app: &AppHandle, spec: &'static GameSpec, state: &mut AppState) -> LaunchResult {
     let mut steps: Vec<String> = Vec::new();
 
     let path = match detect::resolve_path(spec) {
@@ -63,9 +76,14 @@ pub fn launch(spec: &'static GameSpec, state: &mut AppState) -> LaunchResult {
             if let Some(pid) = pid {
                 let _ = tweaks::winproc::set_priority(pid, 0x0000_8000);
                 steps.push(format!("Prioritas di-set (pid {pid})"));
+                attach_hook(state, pid, &mut steps);
             }
             steps.push("Siap".into());
-            LaunchResult { ok: true, steps, message: format!("{} berjalan", spec.name) }
+            LaunchResult {
+                ok: true,
+                steps,
+                message: format!("{} berjalan", spec.name),
+            }
         }
         GameKind::Ff => {
             steps.push("Deteksi emulator".into());
@@ -80,7 +98,7 @@ pub fn launch(spec: &'static GameSpec, state: &mut AppState) -> LaunchResult {
                 return LaunchResult {
                     ok: false,
                     steps,
-                    message: "Emulator lambat start. Tweak proses akan tersedia setelah game dibuka."
+                    message: "Emulator lambat start. Optimize proses tersedia setelah game dibuka."
                         .into(),
                 };
             };
@@ -98,25 +116,25 @@ pub fn launch(spec: &'static GameSpec, state: &mut AppState) -> LaunchResult {
                     Err(e) => steps.push(format!("Timer dilewati: {e}")),
                 }
             }
-            if state.tweak_on(spec.id, "vsync") {
-                match tweaks::inject::inject(state, pid) {
-                    Ok(msg) => steps.push(msg),
-                    Err(e) => steps.push(format!("Hook vsync dilewati: {e}")),
-                }
-            }
             if state.tweak_on(spec.id, "reg") {
-                match tweaks::registry::apply_ff_registry(state, spec.id) {
-                    Ok(n) => steps.push(format!("{n} registry tweak diterapkan")),
+                match tweaks::registry::apply_ops(app, state, spec.id, "reg", tweaks::registry::DVR_VALUES)
+                {
+                    Ok(n) => steps.push(format!("{n} registry optimize diterapkan")),
                     Err(e) => steps.push(format!("Registry dilewati: {e}")),
                 }
             }
+            attach_hook(state, pid, &mut steps);
             steps.push("Siap".into());
-            LaunchResult { ok: true, steps, message: format!("{} berjalan", spec.name) }
+            LaunchResult {
+                ok: true,
+                steps,
+                message: format!("{} berjalan", spec.name),
+            }
         }
         GameKind::Generic => {
             steps.push("Deteksi proses".into());
             if state.tweak_on(spec.id, "power") {
-                match tweaks::power::set_ultimate(state) {
+                match tweaks::power::set_ultimate(app, state, spec.id) {
                     Ok(s) => steps.push(s),
                     Err(e) => steps.push(format!("Power plan dilewati: {e}")),
                 }
@@ -131,11 +149,16 @@ pub fn launch(spec: &'static GameSpec, state: &mut AppState) -> LaunchResult {
                     if let Some(pid) = pid {
                         let _ = tweaks::winproc::set_priority(pid, 0x0000_0080);
                         steps.push("Prioritas → High".into());
+                        attach_hook(state, pid, &mut steps);
                     }
                 }
             }
             steps.push("Boost aktif".into());
-            LaunchResult { ok: true, steps, message: format!("{} berjalan", spec.name) }
+            LaunchResult {
+                ok: true,
+                steps,
+                message: format!("{} berjalan", spec.name),
+            }
         }
     }
 }

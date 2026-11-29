@@ -47,6 +47,7 @@ pub fn apply_fps_cap(state: &mut AppState, game_id: &str) -> Result<String, Stri
             hive: None,
             path: path.display().to_string(),
             name: None,
+            vtype: None,
             original: backup,
         });
     }

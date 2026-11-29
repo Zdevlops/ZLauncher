@@ -94,3 +94,24 @@ export const IconSpin = ({ size = 13, className }: P) => (
     <path d="M21 12a9 9 0 1 1-6.2-8.6" />
   </svg>
 );
+
+export const IconSliders = ({ size = 13, className }: P) => (
+  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" style={s(size)} className={className}>
+    <path d="M4 7h10M18 7h2M4 17h4M12 17h8" />
+    <circle cx="16" cy="7" r="2" />
+    <circle cx="10" cy="17" r="2" />
+  </svg>
+);
+
+export const IconShield = ({ size = 13, className }: P) => (
+  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" style={s(size)} className={className}>
+    <path d="M12 3l7 3v6c0 4.4-3 7.7-7 9-4-1.3-7-4.6-7-9V6l7-3z" />
+    <path d="M9.5 12l1.8 1.8L15 10" />
+  </svg>
+);
+
+export const IconPulse = ({ size = 13, className }: P) => (
+  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" style={s(size)} className={className}>
+    <path d="M3 12h4l2-6 3 12 2.5-6H21" />
+  </svg>
+);

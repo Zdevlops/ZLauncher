@@ -1,12 +1,11 @@
 use std::path::Path;
 
+use serde_json::{json, Value};
+use tauri::AppHandle;
+
+use crate::helpers;
 use crate::state::AppState;
 use crate::tweaks::journal::{Journal, JournalEntry};
-
-#[cfg(windows)]
-use winreg::enums::*;
-#[cfg(windows)]
-use winreg::RegKey;
 
 pub const DVR_VALUES: &[(&str, &str, &str, u32)] = &[
     (
@@ -15,36 +14,16 @@ pub const DVR_VALUES: &[(&str, &str, &str, u32)] = &[
         "AppCaptureEnabled",
         0,
     ),
-    (
-        "HKCU",
-        "System\\GameConfigStore",
-        "GameDVR_Enabled",
-        0,
-    ),
-    (
-        "HKCU",
-        "System\\GameConfigStore",
-        "GameDVR_FSEBehaviorMode",
-        2,
-    ),
-    (
-        "HKCU",
-        "System\\GameConfigStore",
-        "GameDVR_HonorUserFSEBehaviorMode",
-        1,
-    ),
+    ("HKCU", "System\\GameConfigStore", "GameDVR_Enabled", 0),
+    ("HKCU", "System\\GameConfigStore", "GameDVR_FSEBehaviorMode", 2),
+    ("HKCU", "System\\GameConfigStore", "GameDVR_HonorUserFSEBehaviorMode", 1),
     (
         "HKCU",
         "System\\GameConfigStore",
         "GameDVR_DXGIHonorFSEWindowsCompatible",
         1,
     ),
-    (
-        "HKCU",
-        "Software\\Microsoft\\GameBar",
-        "AutoGameModeEnabled",
-        1,
-    ),
+    ("HKCU", "Software\\Microsoft\\GameBar", "AutoGameModeEnabled", 1),
     (
         "HKCU",
         "Software\\Microsoft\\GameBar",
@@ -53,221 +32,110 @@ pub const DVR_VALUES: &[(&str, &str, &str, u32)] = &[
     ),
 ];
 
-#[cfg(windows)]
-fn hive(name: &str) -> Option<RegKey> {
-    match name {
-        "HKCU" => Some(RegKey::predef(HKEY_CURRENT_USER)),
-        "HKLM" => Some(RegKey::predef(HKEY_LOCAL_MACHINE)),
-        _ => None,
-    }
-}
+pub const ROBLOX_CPU: (&str, &str, &str, u32) = (
+    "HKLM",
+    "SOFTWARE\\Microsoft\\Windows NT\\CurrentVersion\\Image File Execution Options\\RobloxPlayerBeta.exe\\PerfOptions",
+    "CpuPriorityClass",
+    3,
+);
 
-#[cfg(not(windows))]
-fn hive(_name: &str) -> Option<()> {
-    None
-}
-
-#[cfg(windows)]
-fn read_raw(root: &str, path: &str, name: &str) -> Option<String> {
-    let h = hive(root)?;
-    let key = h.open_subkey(path).ok()?;
-    if let Ok(v) = key.get_value::<u32, _>(name) {
-        return Some(v.to_string());
-    }
-    if let Ok(v) = key.get_value::<String, _>(name) {
-        return Some(v);
-    }
-    None
-}
-
-#[cfg(windows)]
-fn write_u32(root: &str, path: &str, name: &str, value: u32) -> Result<(), String> {
-    let h = hive(root).ok_or_else(|| format!("hive tidak dikenal: {root}"))?;
-    let (key, _) = h
-        .create_subkey(path)
-        .map_err(|e| format!("buat key {path}: {e}"))?;
-    key.set_value(name, &value)
-        .map_err(|e| format!("tulis {path}\\{name}: {e}"))
-}
-
-#[cfg(windows)]
-fn write_string(root: &str, path: &str, name: &str, value: &str) -> Result<(), String> {
-    let h = hive(root).ok_or_else(|| format!("hive tidak dikenal: {root}"))?;
-    let (key, _) = h
-        .create_subkey(path)
-        .map_err(|e| format!("buat key {path}: {e}"))?;
-    key.set_value(name, &value.to_string())
-        .map_err(|e| format!("tulis {path}\\{name}: {e}"))
-}
-
-#[cfg(windows)]
-fn delete_value(root: &str, path: &str, name: &str) -> Result<(), String> {
-    let h = hive(root).ok_or_else(|| format!("hive tidak dikenal: {root}"))?;
-    let key = h.open_subkey_with_flags(path, KEY_SET_VALUE | KEY_QUERY_VALUE);
-    match key {
-        Ok(k) => {
-            let _ = k.delete_value(name);
-            Ok(())
-        }
-        Err(_) => Ok(()),
-    }
-}
-
-pub fn apply_u32(
+pub fn apply_ops(
+    app: &AppHandle,
     state: &mut AppState,
     game_id: &str,
     tweak_id: &str,
-    root: &str,
-    path: &str,
-    name: &str,
-    value: u32,
-) -> Result<(), String> {
-    #[cfg(windows)]
-    {
-        let original = read_raw(root, path, name);
-        write_u32(root, path, name, value)?;
+    ops: &[(&str, &str, &str, u32)],
+) -> Result<u32, String> {
+    if ops.is_empty() {
+        return Ok(0);
+    }
+    let entries: Vec<Value> = ops
+        .iter()
+        .map(|(hive, path, name, value)| {
+            json!({
+                "hive": hive,
+                "path": path,
+                "name": name,
+                "type": "u32",
+                "value": value.to_string(),
+            })
+        })
+        .collect();
+
+    let res = helpers::elevate(
+        app,
+        &json!({ "op": "apply", "gameId": game_id, "tweakId": tweak_id, "entries": entries }),
+    )?;
+
+    let originals = res
+        .get("data")
+        .and_then(|d| d.get("originals"))
+        .and_then(Value::as_array)
+        .cloned()
+        .unwrap_or_default();
+
+    let mut count = 0;
+    for o in originals {
         state.journal.push(JournalEntry {
             game_id: game_id.to_string(),
             tweak_id: tweak_id.to_string(),
             kind: "registry".into(),
-            hive: Some(root.to_string()),
-            path: path.to_string(),
-            name: Some(name.to_string()),
-            original,
+            hive: o.get("hive").and_then(Value::as_str).map(str::to_string),
+            path: o
+                .get("path")
+                .and_then(Value::as_str)
+                .unwrap_or_default()
+                .to_string(),
+            name: o.get("name").and_then(Value::as_str).map(str::to_string),
+            vtype: Some("u32".into()),
+            original: o.get("original").and_then(Value::as_str).map(str::to_string),
         });
-        Ok(())
+        count += 1;
     }
-    #[cfg(not(windows))]
-    {
-        let _ = (state, game_id, tweak_id, root, path, name, value);
-        Err("registry hanya tersedia di Windows".into())
-    }
+    Ok(count)
 }
 
-pub fn apply_string(
-    state: &mut AppState,
-    game_id: &str,
-    tweak_id: &str,
-    root: &str,
-    path: &str,
-    name: &str,
-    value: &str,
-) -> Result<(), String> {
-    #[cfg(windows)]
-    {
-        let original = read_raw(root, path, name);
-        write_string(root, path, name, value)?;
-        state.journal.push(JournalEntry {
-            game_id: game_id.to_string(),
-            tweak_id: tweak_id.to_string(),
-            kind: "registry".into(),
-            hive: Some(root.to_string()),
-            path: path.to_string(),
-            name: Some(name.to_string()),
-            original,
-        });
-        Ok(())
-    }
-    #[cfg(not(windows))]
-    {
-        let _ = (state, game_id, tweak_id, root, path, name, value);
-        Err("registry hanya tersedia di Windows".into())
-    }
-}
-
-pub fn apply_roblox_tweaks(state: &mut AppState, game_id: &str) -> Result<u32, String> {
-    let mut n = 0u32;
-
-    apply_u32(
-        state,
-        game_id,
-        "cpu",
-        "HKLM",
-        "SOFTWARE\\Microsoft\\Windows NT\\CurrentVersion\\Image File Execution Options\\RobloxPlayerBeta.exe\\PerfOptions",
-        "CpuPriorityClass",
-        3,
-    )?;
-    n += 1;
-
-    apply_string(
-        state,
-        game_id,
-        "gpu",
-        "HKCU",
-        "Software\\Microsoft\\DirectX\\UserGpuPreferences",
-        "DirectXUserGlobalSettings",
-        "GpuPreference=2;",
-    )?;
-    n += 1;
-
-    if state.tweak_on(game_id, "dvr") {
-        for (root, path, name, val) in DVR_VALUES.iter() {
-            let _ = apply_u32(state, game_id, "dvr", *root, *path, *name, *val);
-            n += 1;
-        }
-    }
-    Ok(n)
-}
-
-pub fn apply_ff_registry(state: &mut AppState, game_id: &str) -> Result<u32, String> {
-    let mut n = 0u32;
-    for (root, path, name, val) in DVR_VALUES.iter() {
-        let _ = apply_u32(state, game_id, "reg", *root, *path, *name, *val);
-        n += 1;
-    }
-    Ok(n)
-}
-
-pub fn restore_entries(entries: &[JournalEntry]) -> (u32, Vec<String>) {
-    let mut ok = 0;
+pub fn restore_entries(app: &AppHandle, entries: &[JournalEntry]) -> (u32, Vec<String>) {
+    let mut ok = 0u32;
     let mut errs = Vec::new();
-    for e in entries.iter().rev() {
-        let r = restore_one(e);
-        match r {
-            Ok(_) => ok += 1,
-            Err(msg) => errs.push(msg),
-        }
-    }
-    (ok, errs)
-}
 
-pub fn restore_one(e: &JournalEntry) -> Result<(), String> {
-    match e.kind.as_str() {
-        "registry" => {
-            #[cfg(windows)]
-            {
-                let (Some(root), Some(name)) = (e.hive.as_deref(), e.name.as_deref()) else {
-                    return Err("entri registry tidak lengkap".into());
-                };
-                match e.original.as_deref() {
-                    Some(orig) => {
-                        if let Ok(v) = orig.parse::<u32>() {
-                            write_u32(root, &e.path, name, v)
-                        } else {
-                            write_string(root, &e.path, name, orig)
-                        }
-                    }
-                    None => delete_value(root, &e.path, name),
-                }
-            }
-            #[cfg(not(windows))]
-            {
-                let _ = e;
-                Ok(())
-            }
+    let mut privileged: Vec<Value> = Vec::new();
+    for e in entries.iter().rev() {
+        match e.kind.as_str() {
+            "registry" | "power" => privileged.push(json!({
+                "kind": e.kind,
+                "hive": e.hive,
+                "path": e.path,
+                "name": e.name,
+                "type": e.vtype.clone().unwrap_or_else(|| "u32".into()),
+                "original": e.original,
+            })),
+            "file" => match e.original.as_deref() {
+                Some(backup) => match std::fs::copy(backup, &e.path) {
+                    Ok(_) => ok += 1,
+                    Err(err) => errs.push(format!("restore {}: {err}", e.path)),
+                },
+                None => ok += 1,
+            },
+            _ => ok += 1,
         }
-        "file" => {
-            if let Some(backup) = e.original.as_deref() {
-                std::fs::copy(backup, &e.path)
-                    .map(|_| ())
-                    .map_err(|err| format!("restore {}: {err}", e.path))
-            } else {
-                Ok(())
-            }
-        }
-        "power" => crate::tweaks::power::restore(e),
-        _ => Ok(()),
     }
+
+    if !privileged.is_empty() {
+        match helpers::elevate(app, &json!({ "op": "restore", "entries": privileged })) {
+            Ok(res) => {
+                let restored = res
+                    .get("data")
+                    .and_then(|d| d.get("restored"))
+                    .and_then(Value::as_u64)
+                    .unwrap_or(privileged.len() as u64);
+                ok += restored as u32;
+            }
+            Err(err) => errs.push(err),
+        }
+    }
+
+    (ok, errs)
 }
 
 pub fn backup_file(state: &AppState, game_id: &str, tweak_id: &str, target: &Path) -> Option<String> {
@@ -289,4 +157,67 @@ pub fn backup_file(state: &AppState, game_id: &str, tweak_id: &str, target: &Pat
 
 pub fn journal_for_game(journal: &mut Journal, game_id: &str) -> Vec<JournalEntry> {
     journal.remove_game(game_id)
+}
+
+pub const ROBLOX_GPU: (&str, &str, &str, &str) = (
+    "HKCU",
+    "Software\\Microsoft\\DirectX\\UserGpuPreferences",
+    "DirectXUserGlobalSettings",
+    "GpuPreference=2;",
+);
+
+pub fn apply_string_ops(
+    app: &AppHandle,
+    state: &mut AppState,
+    game_id: &str,
+    tweak_id: &str,
+    ops: &[(&str, &str, &str, &str)],
+) -> Result<u32, String> {
+    if ops.is_empty() {
+        return Ok(0);
+    }
+    let entries: Vec<Value> = ops
+        .iter()
+        .map(|(hive, path, name, value)| {
+            json!({
+                "hive": hive,
+                "path": path,
+                "name": name,
+                "type": "string",
+                "value": value,
+            })
+        })
+        .collect();
+
+    let res = helpers::elevate(
+        app,
+        &json!({ "op": "apply", "gameId": game_id, "tweakId": tweak_id, "entries": entries }),
+    )?;
+
+    let originals = res
+        .get("data")
+        .and_then(|d| d.get("originals"))
+        .and_then(Value::as_array)
+        .cloned()
+        .unwrap_or_default();
+
+    let mut count = 0;
+    for o in originals {
+        state.journal.push(JournalEntry {
+            game_id: game_id.to_string(),
+            tweak_id: tweak_id.to_string(),
+            kind: "registry".into(),
+            hive: o.get("hive").and_then(Value::as_str).map(str::to_string),
+            path: o
+                .get("path")
+                .and_then(Value::as_str)
+                .unwrap_or_default()
+                .to_string(),
+            name: o.get("name").and_then(Value::as_str).map(str::to_string),
+            vtype: Some("string".into()),
+            original: o.get("original").and_then(Value::as_str).map(str::to_string),
+        });
+        count += 1;
+    }
+    Ok(count)
 }

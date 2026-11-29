@@ -1,10 +1,11 @@
 import { invoke } from "@tauri-apps/api/core";
+import { listen, type UnlistenFn } from "@tauri-apps/api/event";
 import type {
   ActionReport,
   AppInfo,
   DetectedGame,
+  DoctorReport,
   EmulatorInfo,
-  FeatureRow,
   LaunchResult,
   SystemStats,
   TweakDef,
@@ -22,7 +23,17 @@ function getBridge(): AndroidBridge | null {
 
 export const isTauri = typeof window !== "undefined" && "__TAURI_INTERNALS__" in window;
 export const isAndroid = getBridge() !== null;
+export const isDesktop = isTauri;
 export const hasBackend = isTauri || isAndroid;
+
+export const ELEVATION_REQUIRED = "ELEVATION_REQUIRED";
+
+export class ElevationError extends Error {
+  constructor(message: string) {
+    super(message);
+    this.name = "ElevationError";
+  }
+}
 
 type Envelope<T> = { ok: boolean; data?: T; error?: string };
 
@@ -38,24 +49,36 @@ function native<T>(method: string, args: Record<string, unknown> = {}): Promise<
   }
 }
 
+async function call<T>(cmd: string, args?: Record<string, unknown>): Promise<T> {
+  try {
+    return await invoke<T>(cmd, args);
+  } catch (e) {
+    const raw = typeof e === "string" ? e : e instanceof Error ? e.message : String(e);
+    if (raw.startsWith(ELEVATION_REQUIRED)) {
+      throw new ElevationError(raw.slice(ELEVATION_REQUIRED.length + 1) || "butuh izin administrator");
+    }
+    throw new Error(raw);
+  }
+}
+
 export async function detectGames(): Promise<DetectedGame[]> {
   if (isAndroid) return native<DetectedGame[]>("listGames");
-  return invoke<DetectedGame[]>("detect_games");
+  return call<DetectedGame[]>("detect_games");
 }
 
 export async function addGame(id: string): Promise<DetectedGame[]> {
   if (isAndroid) return native<DetectedGame[]>("addGame", { id });
-  return invoke<DetectedGame[]>("add_game", { id });
+  return call<DetectedGame[]>("add_game", { id });
 }
 
 export async function removeGame(id: string): Promise<DetectedGame[]> {
   if (isAndroid) return native<DetectedGame[]>("removeGame", { id });
-  return invoke<DetectedGame[]>("remove_game", { id });
+  return call<DetectedGame[]>("remove_game", { id });
 }
 
 export async function getTweaks(gameId: string): Promise<TweakDef[]> {
   if (isAndroid) return native<TweakDef[]>("getTweaks", { gameId });
-  return invoke<TweakDef[]>("get_tweaks", { gameId });
+  return call<TweakDef[]>("get_tweaks", { gameId });
 }
 
 export async function setTweak(
@@ -64,42 +87,37 @@ export async function setTweak(
   enabled: boolean,
 ): Promise<TweakDef[]> {
   if (isAndroid) return native<TweakDef[]>("setTweak", { gameId, tweakId, enabled });
-  return invoke<TweakDef[]>("set_tweak", { gameId, tweakId, enabled });
+  return call<TweakDef[]>("set_tweak", { gameId, tweakId, enabled });
 }
 
 export async function launchGame(gameId: string): Promise<LaunchResult> {
   if (isAndroid) return native<LaunchResult>("launchGame", { gameId });
-  return invoke<LaunchResult>("launch_game", { gameId });
+  return call<LaunchResult>("launch_game", { gameId });
 }
 
 export async function boostGame(gameId: string): Promise<ActionReport> {
   if (isAndroid) return native<ActionReport>("boostGame", { gameId });
-  return invoke<ActionReport>("boost_game", { gameId });
+  return call<ActionReport>("boost_game", { gameId });
 }
 
 export async function restoreAll(): Promise<ActionReport> {
   if (isAndroid) return native<ActionReport>("restoreAll");
-  return invoke<ActionReport>("restore_all");
+  return call<ActionReport>("restore_all");
 }
 
 export async function systemStats(): Promise<SystemStats> {
   if (isAndroid) return native<SystemStats>("systemStats");
-  return invoke<SystemStats>("system_stats");
+  return call<SystemStats>("system_stats");
 }
 
 export async function listEmulators(): Promise<EmulatorInfo[]> {
   if (isAndroid) return native<EmulatorInfo[]>("listEmulators");
-  return invoke<EmulatorInfo[]>("list_emulators");
-}
-
-export async function featureMatrix(): Promise<FeatureRow[]> {
-  if (isAndroid) return native<FeatureRow[]>("featureMatrix");
-  return invoke<FeatureRow[]>("feature_matrix");
+  return call<EmulatorInfo[]>("list_emulators");
 }
 
 export async function appInfo(): Promise<AppInfo> {
   if (isAndroid) return native<AppInfo>("appInfo");
-  return invoke<AppInfo>("app_info");
+  return call<AppInfo>("app_info");
 }
 
 export async function openUrl(url: string): Promise<void> {
@@ -108,8 +126,43 @@ export async function openUrl(url: string): Promise<void> {
     return;
   }
   if (!isTauri) {
-    window.open(url, "_blank");
+    window.open(url, "_blank", "noopener,noreferrer");
     return;
   }
-  await invoke("open_url", { url });
+  await call<void>("open_url", { url });
+}
+
+export async function requestElevation(): Promise<boolean> {
+  if (!isTauri) return false;
+  return call<boolean>("request_elevation");
+}
+
+export async function setFpsOverlay(enabled: boolean): Promise<boolean> {
+  if (!isTauri) return false;
+  return call<boolean>("set_fps_overlay", { enabled });
+}
+
+export async function diagnostics(): Promise<DoctorReport> {
+  if (isTauri) return call<DoctorReport>("diagnostics");
+  return {
+    ok: true,
+    checks: [
+      { name: "Perangkat", ok: true, detail: "Android · PackageManager" },
+      { name: "Bridge", ok: isAndroid, detail: isAndroid ? "aktif" : "tidak aktif" },
+    ],
+  };
+}
+
+export function onFps(cb: (fps: number) => void): () => void {
+  if (!isTauri) return () => {};
+  let unlisten: UnlistenFn | null = null;
+  let dead = false;
+  listen<number>("fps://tick", (e) => cb(e.payload)).then((u) => {
+    if (dead) u();
+    else unlisten = u;
+  });
+  return () => {
+    dead = true;
+    unlisten?.();
+  };
 }

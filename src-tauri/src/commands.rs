@@ -1,11 +1,15 @@
 use std::path::PathBuf;
+
+use serde_json::Value;
+use tauri::{AppHandle, Manager, State};
 use std::sync::Mutex;
 
-use tauri::{AppHandle, Manager, State};
-
+use crate::elevation;
 use crate::games::catalog::{self, GameKind};
 use crate::games::detect::{self, DetectedGame, EmulatorInfo};
 use crate::games::launch::{self, LaunchResult};
+use crate::helpers;
+use crate::overlay;
 use crate::state::AppState;
 use crate::sysinfo::{self, SystemStats};
 use crate::tweaks;
@@ -33,21 +37,23 @@ pub struct ActionReport {
 }
 
 #[derive(serde::Serialize)]
-pub struct FeatureRow {
-    pub id: String,
-    pub name: String,
-    pub platform: String,
-    pub mode: String,
-    pub letter: String,
-    pub color: String,
-    pub features: Vec<String>,
-}
-
-#[derive(serde::Serialize)]
 pub struct AppInfo {
     pub version: String,
     pub admin: bool,
     pub os: String,
+}
+
+#[derive(serde::Serialize)]
+pub struct DoctorCheck {
+    pub name: String,
+    pub ok: bool,
+    pub detail: String,
+}
+
+#[derive(serde::Serialize)]
+pub struct DoctorReport {
+    pub ok: bool,
+    pub checks: Vec<DoctorCheck>,
 }
 
 pub fn init(app: &AppHandle) -> Result<(), Box<dyn std::error::Error>> {
@@ -57,17 +63,12 @@ pub fn init(app: &AppHandle) -> Result<(), Box<dyn std::error::Error>> {
         .unwrap_or_else(|_| PathBuf::from("."));
     std::fs::create_dir_all(&config_dir)?;
 
-    let hook_dll = app
-        .path()
-        .resource_dir()
-        .ok()
-        .map(|d| d.join("hook").join("ZLauncherHook.dll"))
-        .filter(|p| p.exists());
+    let bins = helpers::resolve(app);
 
     let state = app.state::<Mutex<AppState>>();
     let mut guard = state.lock().expect("state lock");
     guard.config_dir = config_dir;
-    guard.hook_dll = hook_dll;
+    guard.hook_dll = bins.hook.clone();
     guard.load_library();
     Ok(())
 }
@@ -77,17 +78,16 @@ fn tweak_list(state: &AppState, game_id: &str) -> Vec<TweakDef> {
         return Vec::new();
     };
     let hook_ok = tweaks::inject::hook_available(state);
+    let admin = elevation::is_admin();
+
     spec.tweaks
         .iter()
         .map(|t| {
             let (available, note) = match t.id {
-                "vsync" if !hook_ok => (
-                    false,
-                    Some("hook DLL tidak ada di bundle".to_string()),
-                ),
-                "cpu" if t.requires_admin && !is_admin() => (
+                "vsync" if !hook_ok => (false, Some("hook DLL tidak ada di bundle".to_string())),
+                _ if t.requires_admin && !admin => (
                     true,
-                    Some("butuh administrator".to_string()),
+                    Some("butuh izin administrator — UAC akan muncul".to_string()),
                 ),
                 _ => (true, None),
             };
@@ -106,9 +106,27 @@ fn tweak_list(state: &AppState, game_id: &str) -> Vec<TweakDef> {
 }
 
 #[tauri::command]
-pub fn detect_games(state: SharedState<'_>) -> Vec<DetectedGame> {
+pub fn detect_games(app: AppHandle, state: SharedState<'_>) -> Vec<DetectedGame> {
     let guard = state.lock().expect("state lock");
-    detect::detect_all(&guard.library)
+    let mut games = detect::detect_all(&guard.library);
+
+    if let Ok(extra) = helpers::run_tool(&app, &["detect"]) {
+        if let Some(list) = extra.get("games").and_then(Value::as_array) {
+            for item in list {
+                let Some(path) = item.get("path").and_then(Value::as_str) else {
+                    continue;
+                };
+                if let Some(g) = games.iter_mut().find(|g| {
+                    g.installed
+                        && g.path.is_none()
+                        && path.to_lowercase().contains(&g.name.to_lowercase().replace(' ', ""))
+                }) {
+                    g.path = Some(path.to_string());
+                }
+            }
+        }
+    }
+    games
 }
 
 #[tauri::command]
@@ -122,12 +140,12 @@ pub fn add_game(id: String, state: SharedState<'_>) -> Vec<DetectedGame> {
 }
 
 #[tauri::command]
-pub fn remove_game(id: String, state: SharedState<'_>) -> Vec<DetectedGame> {
+pub fn remove_game(app: AppHandle, id: String, state: SharedState<'_>) -> Vec<DetectedGame> {
     let mut guard = state.lock().expect("state lock");
     guard.library.retain(|x| x != &id);
     guard.tweak_state.remove(&id);
     let entries = guard.journal.remove_game(&id);
-    let _ = tweaks::registry::restore_entries(&entries);
+    let _ = tweaks::registry::restore_entries(&app, &entries);
     guard.save_library();
     guard.save_journal();
     detect::detect_all(&guard.library)
@@ -141,27 +159,30 @@ pub fn get_tweaks(game_id: String, state: SharedState<'_>) -> Vec<TweakDef> {
 
 #[tauri::command]
 pub fn set_tweak(
+    app: AppHandle,
     game_id: String,
     tweak_id: String,
     enabled: bool,
     state: SharedState<'_>,
-) -> Vec<TweakDef> {
+) -> Result<Vec<TweakDef>, String> {
     {
         let mut guard = state.lock().expect("state lock");
-        guard.set_tweak_on(&game_id, &tweak_id, enabled);
-        guard.save_library();
         if enabled {
-            let _ = tweaks::apply_game_tweaks(&mut guard, &game_id);
+            tweaks::apply_one(&app, &mut guard, &game_id, &tweak_id)?;
+            guard.set_tweak_on(&game_id, &tweak_id, true);
         } else {
-            let _ = tweaks::revert_tweak(&mut guard, &game_id, &tweak_id);
+            tweaks::revert_tweak(&app, &mut guard, &game_id, &tweak_id)?;
+            guard.set_tweak_on(&game_id, &tweak_id, false);
         }
+        guard.save_library();
+        guard.save_journal();
     }
     let guard = state.lock().expect("state lock");
-    tweak_list(&guard, &game_id)
+    Ok(tweak_list(&guard, &game_id))
 }
 
 #[tauri::command]
-pub fn launch_game(game_id: String, state: SharedState<'_>) -> LaunchResult {
+pub fn launch_game(app: AppHandle, game_id: String, state: SharedState<'_>) -> LaunchResult {
     let mut guard = state.lock().expect("state lock");
     let Some(spec) = catalog::by_id(&game_id) else {
         return LaunchResult {
@@ -170,11 +191,11 @@ pub fn launch_game(game_id: String, state: SharedState<'_>) -> LaunchResult {
             message: format!("game tidak dikenal: {game_id}"),
         };
     };
-    launch::launch(spec, &mut guard)
+    launch::launch(&app, spec, &mut guard)
 }
 
 #[tauri::command]
-pub fn boost_game(game_id: String, state: SharedState<'_>) -> ActionReport {
+pub fn boost_game(app: AppHandle, game_id: String, state: SharedState<'_>) -> ActionReport {
     let mut guard = state.lock().expect("state lock");
     let Some(spec) = catalog::by_id(&game_id) else {
         return ActionReport {
@@ -186,14 +207,14 @@ pub fn boost_game(game_id: String, state: SharedState<'_>) -> ActionReport {
     };
     let mut applied = 0u32;
     for t in spec.tweaks {
-        if matches!(t.id, "fps" | "vsync" | "multi") {
+        if matches!(t.id, "fps" | "vsync" | "multi" | "timer" | "prio" | "ram") {
             continue;
         }
         guard.set_tweak_on(&game_id, t.id, true);
         applied += 1;
     }
     guard.save_library();
-    let outcome = tweaks::apply_game_tweaks(&mut guard, &game_id);
+    let outcome = tweaks::apply_game_tweaks(&app, &mut guard, &game_id);
     ActionReport {
         ok: outcome.applied > 0,
         applied,
@@ -203,10 +224,27 @@ pub fn boost_game(game_id: String, state: SharedState<'_>) -> ActionReport {
 }
 
 #[tauri::command]
-pub fn restore_all(state: SharedState<'_>) -> ActionReport {
+pub fn restore_all(app: AppHandle, state: SharedState<'_>) -> Result<ActionReport, String> {
+    let entries = {
+        let mut guard = state.lock().expect("state lock");
+        guard.journal.take_all()
+    };
+
+    if entries.is_empty() {
+        return Ok(ActionReport {
+            ok: true,
+            applied: 0,
+            skipped: 0,
+            messages: vec!["Tidak ada perubahan yang perlu dikembalikan".into()],
+        });
+    }
+
+    let (ok, errs) = tweaks::registry::restore_entries(&app, &entries);
+    if !errs.is_empty() && ok == 0 {
+        return Err(errs.join("; "));
+    }
+
     let mut guard = state.lock().expect("state lock");
-    let entries = guard.journal.take_all();
-    let (ok, errs) = tweaks::registry::restore_entries(&entries);
     for map in guard.tweak_state.values_mut() {
         for v in map.values_mut() {
             *v = false;
@@ -214,7 +252,8 @@ pub fn restore_all(state: SharedState<'_>) -> ActionReport {
     }
     guard.save_library();
     guard.save_journal();
-    ActionReport {
+
+    Ok(ActionReport {
         ok: errs.is_empty(),
         applied: ok,
         skipped: errs.len() as u32,
@@ -223,7 +262,7 @@ pub fn restore_all(state: SharedState<'_>) -> ActionReport {
         } else {
             errs
         },
-    }
+    })
 }
 
 #[tauri::command]
@@ -237,28 +276,95 @@ pub fn list_emulators() -> Vec<EmulatorInfo> {
 }
 
 #[tauri::command]
-pub fn feature_matrix() -> Vec<FeatureRow> {
-    catalog::GAMES
-        .iter()
-        .map(|g| FeatureRow {
-            id: g.id.to_string(),
-            name: g.name.to_string(),
-            platform: g.platform.to_string(),
-            mode: g.mode.to_string(),
-            letter: g.letter.to_string(),
-            color: g.color.to_string(),
-            features: g.features.iter().map(|s| s.to_string()).collect(),
-        })
-        .collect()
-}
-
-#[tauri::command]
 pub fn app_info() -> AppInfo {
     AppInfo {
         version: env!("CARGO_PKG_VERSION").to_string(),
-        admin: is_admin(),
+        admin: elevation::is_admin(),
         os: std::env::consts::OS.to_string(),
     }
+}
+
+#[tauri::command]
+pub fn request_elevation() -> Result<bool, String> {
+    elevation::request_elevation()
+}
+
+#[tauri::command]
+pub fn set_fps_overlay(app: AppHandle, enabled: bool) -> Result<bool, String> {
+    overlay::set_enabled(&app, enabled)
+}
+
+#[tauri::command]
+pub fn diagnostics(app: AppHandle, state: SharedState<'_>) -> DoctorReport {
+    let bins = helpers::resolve(&app);
+    let mut checks = Vec::new();
+
+    checks.push(DoctorCheck {
+        name: "Izin administrator".into(),
+        ok: elevation::is_admin(),
+        detail: if elevation::is_admin() {
+            "aktif".into()
+        } else {
+            "user biasa".into()
+        },
+    });
+    checks.push(DoctorCheck {
+        name: "Hook DLL".into(),
+        ok: bins.hook.is_some(),
+        detail: bins
+            .hook
+            .as_ref()
+            .map(|p| p.display().to_string())
+            .unwrap_or_else(|| "tidak ada".into()),
+    });
+    checks.push(DoctorCheck {
+        name: "Helper izin".into(),
+        ok: bins.elevate.is_some(),
+        detail: bins
+            .elevate
+            .as_ref()
+            .map(|p| p.display().to_string())
+            .unwrap_or_else(|| "tidak ada".into()),
+    });
+    checks.push(DoctorCheck {
+        name: "zltool".into(),
+        ok: bins.tool.is_some(),
+        detail: bins
+            .tool
+            .as_ref()
+            .map(|p| p.display().to_string())
+            .unwrap_or_else(|| "tidak ada".into()),
+    });
+
+    if let Ok(v) = helpers::run_tool(&app, &["doctor"]) {
+        if let Some(list) = v.get("checks").and_then(Value::as_array) {
+            for c in list {
+                checks.push(DoctorCheck {
+                    name: c
+                        .get("name")
+                        .and_then(Value::as_str)
+                        .unwrap_or("zltool")
+                        .to_string(),
+                    ok: c.get("ok").and_then(Value::as_bool).unwrap_or(false),
+                    detail: c
+                        .get("detail")
+                        .and_then(Value::as_str)
+                        .unwrap_or_default()
+                        .to_string(),
+                });
+            }
+        }
+    }
+
+    let guard = state.lock().expect("state lock");
+    checks.push(DoctorCheck {
+        name: "Library".into(),
+        ok: true,
+        detail: format!("{} game ditambahkan", guard.library.len()),
+    });
+
+    let ok = checks.iter().all(|c| c.ok);
+    DoctorReport { ok, checks }
 }
 
 #[tauri::command]
@@ -282,24 +388,6 @@ pub fn open_url(url: String) -> Result<(), String> {
         let _ = url;
         Err("hanya Windows".into())
     }
-}
-
-#[cfg(windows)]
-fn is_admin() -> bool {
-    use winreg::enums::HKEY_LOCAL_MACHINE;
-    use winreg::RegKey;
-    RegKey::predef(HKEY_LOCAL_MACHINE)
-        .create_subkey("SOFTWARE\\ZLauncherPrivilegeCheck")
-        .map(|_| {
-            let _ = RegKey::predef(HKEY_LOCAL_MACHINE).delete_subkey_all("SOFTWARE\\ZLauncherPrivilegeCheck");
-            true
-        })
-        .unwrap_or(false)
-}
-
-#[cfg(not(windows))]
-fn is_admin() -> bool {
-    false
 }
 
 #[allow(dead_code)]

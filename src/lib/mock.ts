@@ -129,7 +129,7 @@ export const MOCK_TWEAKS: Record<string, TweakDef[]> = {
     t("vsync", "Uncapped VSync", "Hook Present/EGL · SyncInterval 0", "SyncInterval 0", true),
     t("timer", "Timer 0.5ms", "NtSetTimerResolution saat proses jalan", "0.5 ms", true),
     t("prio", "Process Priority", "ABOVE_NORMAL dari dalam proses", "Above normal", true),
-    t("reg", "Registry Tweaks", "GameDVR / FSE / Game Mode", "7 keys", false),
+    t("reg", "Registry Optimize", "GameDVR / FSE / Game Mode", "7 keys", false),
   ],
   ffmax: [
     t("vsync", "Uncapped VSync", "Hook Present/EGL · SyncInterval 0", "SyncInterval 0", true),

@@ -12,6 +12,9 @@ concurrency:
   group: build-${{ github.ref }}
   cancel-in-progress: true
 
+env:
+  CARGO_TERM_COLOR: always
+
 jobs:
   build:
     runs-on: windows-latest
@@ -24,32 +27,36 @@ jobs:
           node-version: 20
           cache: npm
 
+      - name: Setup .NET
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: "8.0.x"
+
+      - name: Setup Go
+        uses: actions/setup-go@v5
+        with:
+          go-version-file: tool/go.mod
+          cache-dependency-path: tool/go.mod
+
       - name: Setup Rust
         uses: dtolnay/rust-toolchain@stable
 
       - name: Cache cargo
         uses: Swatinem/rust-cache@v2
         with:
-          workspaces: |
-            src-tauri -> target
-            hook -> target
+          workspaces: src-tauri -> target
 
       - name: Install frontend deps
         run: npm ci
 
+      - name: Version gate
+        run: python tools/check.py
+
       - name: Build frontend
         run: npm run build
 
-      - name: Build hook DLL
-        working-directory: hook
-        run: cargo build --release
-
-      - name: Stage hook DLL
-        shell: pwsh
-        run: |
-          New-Item -ItemType Directory -Force -Path src-tauri/hook | Out-Null
-          Copy-Item hook/target/release/ZLauncherHook.dll src-tauri/hook/ZLauncherHook.dll -Force
-          Get-Item src-tauri/hook/ZLauncherHook.dll | Select-Object Name,Length
+      - name: Build native helpers
+        run: python tools/build.py
 
       - name: Build app
         run: npx tauri build --verbose
@@ -57,20 +64,30 @@ jobs:
       - name: Collect artifacts
         shell: pwsh
         run: |
+          $ErrorActionPreference = "Stop"
           New-Item -ItemType Directory -Force -Path out | Out-Null
-          Get-ChildItem -Recurse src-tauri/target/release/bundle/nsis -Filter *.exe -ErrorAction SilentlyContinue |
+          $version = (Get-Content package.json -Raw | ConvertFrom-Json).version
+
+          Get-ChildItem -Recurse src-tauri/target/release/bundle/nsis -Filter *.exe |
             ForEach-Object { Copy-Item $_.FullName out/ }
-          Get-ChildItem -Recurse src-tauri/target/release -Filter ZLauncher.exe -ErrorAction SilentlyContinue |
-            Select-Object -First 1 | ForEach-Object { Copy-Item $_.FullName out/ZLauncher-portable.exe }
-          Copy-Item src-tauri/hook/ZLauncherHook.dll out/ -ErrorAction SilentlyContinue
-          Get-ChildItem out | Select-Object Name,Length
+
+          $portable = "out/portable"
+          New-Item -ItemType Directory -Force -Path "$portable/hook", "$portable/bin" | Out-Null
+          Copy-Item src-tauri/target/release/ZLauncher.exe "$portable/"
+          Copy-Item src-tauri/hook/ZLauncherHook.dll "$portable/hook/"
+          Copy-Item src-tauri/bin/ZLauncherElevate.exe "$portable/bin/"
+          Copy-Item src-tauri/bin/zltool.exe "$portable/bin/"
+          Compress-Archive -Path "$portable/*" -DestinationPath "out/ZLauncher-$version-portable-win64.zip" -Force
+          Remove-Item -Recurse -Force $portable
+
+          Get-ChildItem out | Select-Object Name, Length
 
       - name: Upload artifacts
         uses: actions/upload-artifact@v4
         with:
           name: ZLauncher-windows
           path: out/*
-          if-no-files-found: warn
+          if-no-files-found: error
 
   release:
     if: startsWith(github.ref, 'refs/tags/v')

@@ -20,5 +20,8 @@ export default defineConfig({
     minify: "esbuild",
     sourcemap: false,
     outDir: android ? "dist-android" : "dist",
+    rollupOptions: android
+      ? { input: { main: "index.html" } }
+      : { input: { main: "index.html", overlay: "overlay.html" } },
   },
 });
