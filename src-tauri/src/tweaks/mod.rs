@@ -102,7 +102,10 @@ pub fn apply_game_tweaks(app: &AppHandle, state: &mut AppState, game_id: &str) -
                 applied += 1;
                 messages.push(msg);
             }
-            Err(e) => messages.push(format!("{id}: {e}")),
+            Err(e) => {
+                state.set_tweak_on(game_id, id, false);
+                messages.push(format!("{id}: {e}"));
+            }
         }
     }
 
