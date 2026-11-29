@@ -123,7 +123,9 @@ jobs:
       - name: Collect APK
         run: |
           mkdir -p out
-          cp android/app/build/outputs/apk/release/*.apk out/ZLauncher-0.1.0-android.apk
+          VERSION=$(node -p "require('./package.json').version")
+          cp android/app/build/outputs/apk/release/*.apk "out/ZLauncher-${VERSION}-android.apk"
+          cp android/app/build/outputs/apk/release/*.apk out/ZLauncher-android.apk
           ls -la out
 
       - name: Upload APK

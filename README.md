@@ -35,9 +35,9 @@ Windows: aksen **merah** · Android: aksen **biru**
 
 | File | Keterangan |
 |---|---|
-| [ZLauncher_0.1.0_x64-setup.exe](https://github.com/Zdevlops/ZLauncher/releases/download/v0.1.0/ZLauncher_0.1.0_x64-setup.exe) | Installer (NSIS), direkomendasikan |
-| [ZLauncher-portable.exe](https://github.com/Zdevlops/ZLauncher/releases/download/v0.1.0/ZLauncher-portable.exe) | Portable, tanpa instalasi |
-| [ZLauncherHook.dll](https://github.com/Zdevlops/ZLauncher/releases/download/v0.1.0/ZLauncherHook.dll) | Payload hook (sudah ikut di installer) |
+| [ZLauncher_0.1.1_x64-setup.exe](https://github.com/Zdevlops/ZLauncher/releases/download/v0.1.1/ZLauncher_0.1.1_x64-setup.exe) | Installer (NSIS), direkomendasikan |
+| [ZLauncher-portable.exe](https://github.com/Zdevlops/ZLauncher/releases/download/v0.1.1/ZLauncher-portable.exe) | Portable, tanpa instalasi |
+| [ZLauncherHook.dll](https://github.com/Zdevlops/ZLauncher/releases/download/v0.1.1/ZLauncherHook.dll) | Payload hook (sudah ikut di installer) |
 
 Semua rilis: [Releases](../../releases). Windows 10/11 x64.
 
@@ -45,7 +45,7 @@ Semua rilis: [Releases](../../releases). Windows 10/11 x64.
 
 | File | Keterangan |
 |---|---|
-| [ZLauncher-0.1.0-android.apk](https://github.com/Zdevlops/ZLauncher/releases/latest/download/ZLauncher-0.1.0-android.apk) | APK universal, Android 7.0+ (arm64/arm32/x86_64) |
+| [ZLauncher-android.apk](https://github.com/Zdevlops/ZLauncher/releases/latest/download/ZLauncher-android.apk) | APK universal, Android 7.0+ (arm64/arm32/x86_64) |
 
 Versi Android memakai tema **biru** dan membaca game yang benar-benar terinstall
 lewat `PackageManager` — bukan daftar hardcoded. Game baru muncul di Add Game
@@ -125,7 +125,7 @@ Tidak ada network call, tidak ada telemetry, tidak ada akun. Semua data lokal di
 
 ## Status
 
-`0.1.0` — fondasi: deteksi, launch, tweak, journal/restore, build & release otomatis.
+`0.1.1` — desktop (Tauri) + Android (WebView shell). Deteksi game terinstall, launch, tweak/boost, journal/restore, build & release otomatis.
 
 Roadmap: DXGI `Present` hook untuk uncap VSync penuh, overlay telemetry, profil per-game.
 
