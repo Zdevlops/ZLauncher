@@ -79,7 +79,7 @@ pub fn apply_game_tweaks(state: &mut AppState, game_id: &str) -> TweakOutcome {
     TweakOutcome { applied, messages }
 }
 
-pub fn revert_tweak(state: &mut AppState, game_id: &str, tweak_id: &str) -> Result<(), String> {
+pub fn revert_tweak(state: &mut AppState, game_id: &str, tweak_id: &str) -> Result<String, String> {
     let mut keep = Vec::new();
     let mut target = Vec::new();
     for e in state.journal.entries.drain(..) {
