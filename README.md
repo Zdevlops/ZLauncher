@@ -10,6 +10,10 @@ Develop by **@Zdevlops** · MIT License · Tauri + React
 
 ---
 
+![ZLauncher — Roblox](docs/screenshots/01-roblox.png)
+
+---
+
 ## Fitur
 
 | Game | Platform | Mode | Fitur khusus |
@@ -27,7 +31,23 @@ Develop by **@Zdevlops** · MIT License · Tauri + React
 
 ## Download
 
-Ambil installer terbaru di halaman [Releases](../../releases).
+| File | Keterangan |
+|---|---|
+| [ZLauncher_0.1.0_x64-setup.exe](https://github.com/Zdevlops/ZLauncher/releases/download/v0.1.0/ZLauncher_0.1.0_x64-setup.exe) | Installer (NSIS), direkomendasikan |
+| [ZLauncher-portable.exe](https://github.com/Zdevlops/ZLauncher/releases/download/v0.1.0/ZLauncher-portable.exe) | Portable, tanpa instalasi |
+| [ZLauncherHook.dll](https://github.com/Zdevlops/ZLauncher/releases/download/v0.1.0/ZLauncherHook.dll) | Payload hook (sudah ikut di installer) |
+
+Semua rilis: [Releases](../../releases). Windows 10/11 x64.
+
+### Tampilan
+
+| Roblox | Free Fire |
+|---|---|
+| ![](docs/screenshots/01-roblox.png) | ![](docs/screenshots/02-freefire.png) |
+
+| Dashboard | Add Game |
+|---|---|
+| ![](docs/screenshots/03-dashboard.png) | ![](docs/screenshots/04-add-game.png) |
 
 ## Build sendiri
 
