@@ -72,6 +72,10 @@ Tweak registry/DLL/FPS 9999 tetap eksklusif Windows dan ditandai jelas di app.
 |---|---|
 | ![](docs/screenshots/03-dashboard.png) | ![](docs/screenshots/04-add-game.png) |
 
+Android memakai layout yang sama dengan aksen biru:
+
+![](docs/screenshots/05-android-preview.png)
+
 ## Build sendiri
 
 ```bash
