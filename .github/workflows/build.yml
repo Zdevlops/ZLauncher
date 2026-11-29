@@ -90,12 +90,10 @@ jobs:
           java-version: 17
 
       - name: Setup Android SDK
-        uses: android-actions/setup-android@v3
+        uses: android-actions/setup-android@v4
 
       - name: Install Android SDK packages
-        run: |
-          yes | sdkmanager --licenses > /dev/null 2>&1 || true
-          sdkmanager "platforms;android-34" "build-tools;34.0.0" "platform-tools" > /dev/null
+        run: sdkmanager "platforms;android-34" "build-tools;34.0.0"
 
       - name: Verify signing keystore
         run: keytool -list -keystore android/keystore/zlauncher.p12 -storepass zlauncher -storetype PKCS12
