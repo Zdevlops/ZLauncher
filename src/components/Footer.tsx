@@ -7,25 +7,26 @@ interface FooterProps {
 
 export default function Footer({ fps, temp, plan, activeGame }: FooterProps) {
   const items = [
-    { t: fps > 0 ? `${fps} FPS` : "0 FPS", c: "text-mu" },
-    { t: temp != null ? `${temp.toFixed(0)}°C` : "--°C", c: "text-mu" },
-    { t: plan, c: "text-mu" },
-    { t: activeGame ?? "no game running", c: activeGame ? "text-red3" : "text-mu/50" },
+    fps > 0 ? `${fps} FPS` : "0 FPS",
+    temp != null ? `${temp.toFixed(0)}°C` : "--°C",
+    plan,
+    activeGame ?? "tidak ada game berjalan",
   ];
+
   return (
-    <footer className="h-9 flex-none border-t border-line bg-sf/70 flex items-center gap-3 px-4 lg:px-7 text-[10.5px] font-mono overflow-x-auto whitespace-nowrap">
-      <span className="flex items-center gap-1.5 text-mu">
+    <footer className="h-9 flex-none border-t border-line flex items-center gap-3 px-4 lg:px-6 text-[11px] font-mono text-mu overflow-x-auto whitespace-nowrap">
+      <span className="flex items-center gap-1.5">
         <span className="h-1.5 w-1.5 rounded-full bg-ok" />
-        CONNECTED
+        tersambung
       </span>
-      {items.map((it, i) => (
+      {items.map((t, i) => (
         <span key={i} className="flex items-center gap-3">
-          <span className="text-line2">|</span>
-          <span className={it.c}>{it.t}</span>
+          <span className="text-line2">·</span>
+          <span className={i === 3 && activeGame ? "text-red3" : ""}>{t}</span>
         </span>
       ))}
       <span className="flex-1" />
-      <span className="hidden sm:inline text-mu/40">ZLAUNCHER</span>
+      <span className="hidden sm:inline text-dim">ZLauncher</span>
     </footer>
   );
 }

@@ -13,6 +13,7 @@ import * as api from "./lib/api";
 import { MOCK_GAMES, mockTweaks } from "./lib/mock";
 import { loadPrefs, savePrefs } from "./lib/prefs";
 import type {
+  ActionReport,
   AppInfo,
   DoctorReport,
   DetectedGame,
@@ -239,16 +240,37 @@ export default function App() {
   );
 
   const onBoost = useCallback(
-    async (id: string) => {
+    async (id: string): Promise<ActionReport | null> => {
       try {
         const r = await api.boostGame(id);
         await refresh();
-        say(r.ok ? `Boost aktif · ${r.applied} optimize` : r.messages.join(" · ") || "Boost gagal");
+        say(
+          r.ok
+            ? `Boost aktif · ${r.applied} optimize`
+            : r.messages[0] ?? "Belum ada optimize yang bisa diterapkan",
+        );
+        return r;
       } catch (e) {
         guardElevation(e);
+        return null;
       }
     },
     [guardElevation, refresh, say],
+  );
+
+  const onAction = useCallback(
+    async (gameId: string, tweakId: string) => {
+      setBusy(tweakId);
+      try {
+        const updated = await api.setTweak(gameId, tweakId, true);
+        setTweaks((prev) => ({ ...prev, [gameId]: updated }));
+      } catch (e) {
+        guardElevation(e);
+      } finally {
+        setBusy(null);
+      }
+    },
+    [guardElevation],
   );
 
   const doRestore = useCallback(async () => {
@@ -378,7 +400,7 @@ export default function App() {
         <div className="flex-1 min-h-0 overflow-y-auto">
           {loading ? (
             <div className="h-full grid place-items-center">
-              <span className="text-[11px] font-mono text-mu tracking-[0.2em]">MEMUAT…</span>
+              <span className="text-[12px] text-mu">Memuat…</span>
             </div>
           ) : (
             <>
@@ -400,8 +422,9 @@ export default function App() {
                   tweaks={tweaks[selectedGame.id] ?? []}
                   busy={busy}
                   onToggle={(tid, next) => onToggleTweak(selectedGame.id, tid, next)}
+                  onAction={(tid) => onAction(selectedGame.id, tid)}
                   onLaunch={() => void onLaunch(selectedGame.id)}
-                  onBoost={() => void onBoost(selectedGame.id)}
+                  onBoost={() => onBoost(selectedGame.id)}
                 />
               )}
               {view === "game" && !selectedGame && (

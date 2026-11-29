@@ -23,6 +23,7 @@ export interface TweakDef {
   requires_admin: boolean;
   available: boolean;
   note: string | null;
+  action?: boolean;
 }
 
 export interface SystemStats {

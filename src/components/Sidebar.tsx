@@ -2,7 +2,6 @@ import type { DetectedGame, SystemStats, TweakDef } from "../lib/types";
 import Tile from "./Tile";
 import Telemetry from "./Telemetry";
 import {
-  IconBolt,
   IconChevron,
   IconGear,
   IconGrid,
@@ -52,26 +51,24 @@ export default function Sidebar({
 
   return (
     <aside
-      className={`w-[268px] flex-none bg-sf border-r border-line flex flex-col min-h-0 transition-transform duration-300 ${
-        open ? "translate-x-0 shadow-2xl" : "-translate-x-[101%]"
+      className={`w-[264px] flex-none bg-sf border-r border-line flex flex-col min-h-0 transition-transform duration-200 ${
+        open ? "translate-x-0" : "-translate-x-[101%]"
       } lg:translate-x-0 fixed lg:relative inset-y-0 left-0 z-[55] lg:z-auto`}
       aria-label="Sidebar"
     >
       <div className="h-16 flex-none px-4 flex items-center gap-2.5 border-b border-line">
-        <span className="h-8 w-8 grid place-items-center rounded-lg bg-red/10 border border-red/30 text-red flex-none">
-          <IconBolt size={15} />
+        <span className="h-8 w-8 grid place-items-center rounded-ctl bg-red/12 border border-red/30 text-red flex-none">
+          <span className="font-disp font-bold text-[15px] leading-none">Z</span>
         </span>
         <span className="min-w-0 flex-1 leading-none">
-          <span className="block font-disp font-bold text-[17px] uppercase tracking-[0.03em]">
+          <span className="block font-disp font-bold text-[16.5px] uppercase leading-none">
             ZLauncher
           </span>
-          <span className="block text-[9px] text-mu font-mono tracking-[0.18em] mt-1">
-            v{version}
-          </span>
+          <span className="block text-[10px] text-dim font-mono mt-1">v{version}</span>
         </span>
         <button
           onClick={onCloseDrawer}
-          className="lg:hidden h-8 w-8 grid place-items-center rounded-md text-mu hover:text-tx"
+          className="lg:hidden h-8 w-8 grid place-items-center rounded-ctl text-mu hover:text-tx"
           aria-label="Tutup menu"
         >
           <IconChevron size={14} className="rotate-90" />
@@ -81,25 +78,25 @@ export default function Sidebar({
       <div className="p-3">
         <button
           onClick={onAddGame}
-          className="w-full h-10 rounded-lg bg-red text-white text-[13px] font-semibold flex items-center justify-center gap-2 hover:brightness-110 active:scale-[0.99] transition"
+          className="w-full h-10 rounded-ctl bg-red text-white text-[12.5px] font-semibold flex items-center justify-center gap-2 hover:brightness-110 transition"
         >
           <IconPlus size={14} />
-          Add Game
+          Add game
         </button>
       </div>
 
       <div className="px-4 pb-2 flex items-center justify-between">
-        <span className="text-[9.5px] font-semibold tracking-[0.2em] text-mu">LIBRARY</span>
-        <span className="text-[9.5px] font-mono text-mu">
+        <span className="text-[11px] text-mu">Library</span>
+        <span className="text-[10.5px] font-mono text-dim">
           {added.length}/{games.length}
         </span>
       </div>
 
       <nav className="flex-1 min-h-0 overflow-y-auto px-2 pb-2" aria-label="Game tersimpan">
         {added.length === 0 && (
-          <p className="px-2 py-5 text-[11.5px] text-mu leading-relaxed">
-            Belum ada game. Tekan <span className="text-tx font-medium">Add Game</span> untuk
-            memilih game yang sudah terinstall.
+          <p className="px-2 py-4 text-[11.5px] text-mu leading-relaxed">
+            Belum ada game. Tekan <span className="text-tx">Add game</span> untuk memilih game yang
+            sudah terinstall.
           </p>
         )}
 
@@ -109,7 +106,7 @@ export default function Sidebar({
           const list = tweaks[g.id] ?? [];
           const onN = list.filter((t) => t.on).length;
           return (
-            <div key={g.id} className="mb-0.5">
+            <div key={g.id}>
               <button
                 onClick={() => {
                   onSelectGame(g.id);
@@ -118,48 +115,46 @@ export default function Sidebar({
                 }}
                 aria-expanded={isOpen}
                 aria-current={active ? "page" : undefined}
-                className={`w-full flex items-center gap-2.5 rounded-lg px-2 py-2 text-left transition-colors ${
+                className={`relative w-full flex items-center gap-2.5 rounded-ctl px-2 py-2 text-left transition-colors ${
                   active ? "bg-sf2" : "hover:bg-sf2/70"
                 }`}
               >
-                <span className="relative flex-none">
-                  <Tile letter={g.letter} color={g.color} size={28} radius={7} icon={g.icon} />
-                  {active && (
-                    <span className="absolute -left-[9px] top-1/2 -translate-y-1/2 h-4 w-[2px] rounded-full bg-red" />
-                  )}
-                </span>
+                {active && (
+                  <span className="absolute left-0 top-1/2 -translate-y-1/2 h-5 w-0.5 rounded-full bg-red" />
+                )}
+                <Tile letter={g.letter} color={g.color} size={26} radius={7} icon={g.icon} />
                 <span className="min-w-0 flex-1">
                   <span className="block text-[12.5px] font-medium truncate">{g.name}</span>
-                  <span className="block text-[9.5px] text-mu font-mono truncate mt-0.5">
+                  <span className="block text-[10.5px] text-dim truncate mt-0.5">
                     {onN > 0 ? `${onN} optimize aktif` : g.platform}
                   </span>
                 </span>
                 <IconChevron
                   size={12}
-                  className={`flex-none text-mu transition-transform duration-200 ${
+                  className={`flex-none text-dim transition-transform duration-150 ${
                     isOpen ? "rotate-180" : ""
                   }`}
                 />
               </button>
 
               <div
-                className="grid transition-[grid-template-rows] duration-200 ease-out"
+                className="grid transition-[grid-template-rows] duration-150 ease-out"
                 style={{ gridTemplateRows: isOpen ? "1fr" : "0fr" }}
               >
                 <div className="overflow-hidden">
-                  <div className="flex gap-1.5 pl-[42px] pr-2 pb-2 pt-1">
+                  <div className="flex gap-2 pl-[44px] pr-2 pb-2.5 pt-1">
                     <button
                       onClick={() => onOptimize(g.id)}
-                      className="flex-1 h-7 rounded-md border border-line bg-sf2 text-[10.5px] font-semibold text-tx/80 flex items-center justify-center gap-1.5 hover:border-red/40 hover:text-tx transition"
+                      className="flex-1 h-7 rounded-ctl border border-line2 bg-sf2 text-[11px] font-medium text-tx/85 flex items-center justify-center gap-1.5 hover:border-dim hover:text-tx transition-colors"
                     >
                       <IconSliders size={11} />
                       Optimize
                     </button>
                     <button
                       onClick={() => onLaunch(g.id)}
-                      className="flex-1 h-7 rounded-md bg-red/12 border border-red/35 text-red3 text-[10.5px] font-semibold flex items-center justify-center gap-1.5 hover:bg-red/20 hover:text-white transition"
+                      className="flex-1 h-7 rounded-ctl border border-red/35 bg-red/10 text-red3 text-[11px] font-medium flex items-center justify-center gap-1.5 hover:bg-red/15 transition-colors"
                     >
-                      <IconPlay size={11} />
+                      <IconPlay size={10} />
                       Run
                     </button>
                   </div>
@@ -184,7 +179,7 @@ export default function Sidebar({
               onCloseDrawer();
             }}
             aria-current={view === key ? "page" : undefined}
-            className={`w-full flex items-center gap-2.5 rounded-lg px-2.5 py-2 text-[12.5px] font-medium transition-colors ${
+            className={`w-full flex items-center gap-2.5 rounded-ctl px-2.5 py-2 text-[12.5px] font-medium transition-colors ${
               view === key ? "bg-sf2 text-tx" : "text-mu hover:text-tx hover:bg-sf2/70"
             }`}
           >

@@ -2,51 +2,41 @@ import type { SystemStats } from "../lib/types";
 
 export default function Telemetry({ stats }: { stats: SystemStats | null }) {
   const cpu = stats?.cpu_percent ?? 0;
-  const active = Math.max(2, Math.round((cpu / 100) * 26));
+  const active = Math.max(1, Math.round((cpu / 100) * 24));
 
   return (
-    <div className="border-t border-line p-4">
-      <div className="flex items-end justify-between mb-2">
-        <span className="text-[9.5px] font-semibold tracking-[0.2em] text-mu">SYSTEM</span>
-        <span className="text-[9.5px] font-mono text-ok flex items-center gap-1.5">
-          <span className="h-1.5 w-1.5 rounded-full bg-ok inline-block" />
-          READY
+    <div className="border-t border-line px-4 py-3.5">
+      <div className="flex items-center justify-between">
+        <span className="text-[11px] text-mu">Sistem</span>
+        <span className="text-[10.5px] font-mono text-dim flex items-center gap-1.5">
+          <span className="h-1.5 w-1.5 rounded-full bg-ok" />
+          siap
         </span>
       </div>
-      <div className="flex items-end gap-[3px] h-8" aria-hidden>
-        {Array.from({ length: 26 }, (_, i) => (
+      <div className="flex items-end gap-[3px] h-6 mt-2.5" aria-hidden>
+        {Array.from({ length: 24 }, (_, i) => (
           <div
             key={i}
-            className="flex-1 rounded-sm transition-all duration-500"
+            className="flex-1 rounded-[2px]"
             style={{
-              height: `${i < active ? 30 + ((i * 29) % 70) : 14}%`,
-              background:
-                i < active
-                  ? "linear-gradient(to top, rgba(var(--acc2-rgb),0.45), rgba(var(--acc-rgb),0.7))"
-                  : "#1B1B21",
+              height: `${i < active ? 34 + ((i * 29) % 66) : 12}%`,
+              background: i < active ? "rgb(var(--acc-rgb))" : "#23262C",
+              opacity: i < active ? 0.75 : 1,
             }}
           />
         ))}
       </div>
-      <div className="mt-2.5 grid grid-cols-3 gap-2 text-center">
-        <div>
-          <div className="font-mono text-[11.5px] text-tx">
-            {stats ? `${stats.cpu_percent.toFixed(0)}%` : "—"}
+      <div className="mt-3 grid grid-cols-3 gap-1 text-center">
+        {[
+          ["CPU", stats ? `${stats.cpu_percent.toFixed(0)}%` : "—"],
+          ["RAM", stats ? `${stats.ram_used_gb.toFixed(1)}G` : "—"],
+          ["Suhu", stats?.cpu_temp != null ? `${stats.cpu_temp.toFixed(0)}°` : "—"],
+        ].map(([k, v]) => (
+          <div key={k}>
+            <div className="font-mono text-[11.5px] text-tx">{v}</div>
+            <div className="text-[10px] text-dim mt-0.5">{k}</div>
           </div>
-          <div className="text-[8.5px] tracking-[0.14em] text-mu mt-0.5">CPU</div>
-        </div>
-        <div>
-          <div className="font-mono text-[11.5px] text-tx">
-            {stats ? `${stats.ram_used_gb.toFixed(1)}G` : "—"}
-          </div>
-          <div className="text-[8.5px] tracking-[0.14em] text-mu mt-0.5">RAM</div>
-        </div>
-        <div>
-          <div className="font-mono text-[11.5px] text-tx">
-            {stats?.cpu_temp != null ? `${stats.cpu_temp.toFixed(0)}°` : "—"}
-          </div>
-          <div className="text-[8.5px] tracking-[0.14em] text-mu mt-0.5">TEMP</div>
-        </div>
+        ))}
       </div>
     </div>
   );

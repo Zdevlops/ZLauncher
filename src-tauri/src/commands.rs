@@ -195,32 +195,41 @@ pub fn launch_game(app: AppHandle, game_id: String, state: SharedState<'_>) -> L
 }
 
 #[tauri::command]
-pub fn boost_game(app: AppHandle, game_id: String, state: SharedState<'_>) -> ActionReport {
+pub fn boost_game(
+    app: AppHandle,
+    game_id: String,
+    state: SharedState<'_>,
+) -> Result<ActionReport, String> {
     let mut guard = state.lock().expect("state lock");
     let Some(spec) = catalog::by_id(&game_id) else {
-        return ActionReport {
+        return Ok(ActionReport {
             ok: false,
             applied: 0,
             skipped: 0,
             messages: vec![format!("game tidak dikenal: {game_id}")],
-        };
+        });
     };
-    let mut applied = 0u32;
+    let total = spec.tweaks.len() as u32;
     for t in spec.tweaks {
-        if matches!(t.id, "fps" | "vsync" | "multi" | "timer" | "prio" | "ram") {
-            continue;
-        }
         guard.set_tweak_on(&game_id, t.id, true);
-        applied += 1;
     }
     guard.save_library();
     let outcome = tweaks::apply_game_tweaks(&app, &mut guard, &game_id);
-    ActionReport {
-        ok: outcome.applied > 0,
-        applied,
-        skipped: 0,
-        messages: outcome.messages,
+    if outcome.applied == 0 {
+        if let Some(err) = outcome
+            .messages
+            .iter()
+            .find(|m| m.contains("izin") || m.contains("ELEVATION") || m.contains("hook FPS"))
+        {
+            return Err(err.clone());
+        }
     }
+    Ok(ActionReport {
+        ok: outcome.applied > 0,
+        applied: outcome.applied,
+        skipped: total.saturating_sub(outcome.applied),
+        messages: outcome.messages,
+    })
 }
 
 #[tauri::command]

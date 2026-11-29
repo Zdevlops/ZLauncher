@@ -36,8 +36,8 @@ Windows: aksen **merah** · Android: repo terpisah — [ZLauncher-Android](https
 
 | File | Keterangan |
 |---|---|
-| [ZLauncher_0.2.0_x64-setup.exe](https://github.com/Zdevlops/ZLauncher/releases/download/v0.2.0/ZLauncher_0.2.0_x64-setup.exe) | Installer (NSIS), direkomendasikan |
-| [ZLauncher-0.2.0-portable-win64.zip](https://github.com/Zdevlops/ZLauncher/releases/download/v0.2.0/ZLauncher-0.2.0-portable-win64.zip) | Portable lengkap (exe + hook + helper) |
+| [ZLauncher_0.2.1_x64-setup.exe](https://github.com/Zdevlops/ZLauncher/releases/download/v0.2.1/ZLauncher_0.2.1_x64-setup.exe) | Installer (NSIS), direkomendasikan |
+| [ZLauncher-0.2.1-portable-win64.zip](https://github.com/Zdevlops/ZLauncher/releases/download/v0.2.1/ZLauncher-0.2.1-portable-win64.zip) | Portable lengkap (exe + hook + helper) |
 
 Semua rilis: [Releases](../../releases). Windows 10/11 x64.
 
@@ -98,7 +98,7 @@ Tidak ada network call, tidak ada telemetry, tidak ada akun. Semua data lokal di
 
 ## Status
 
-`0.2.0` — desktop (Tauri, repo ini) dan Android (repo terpisah). Deteksi game terinstall,
+`0.2.1` — desktop (Tauri, repo ini) dan Android (repo terpisah). Deteksi game terinstall,
 launch, optimize/boost, journal/restore, overlay FPS, helper elevasi terpisah,
 build & release otomatis.
 
