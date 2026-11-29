@@ -1,0 +1,10 @@
+node_modules
+dist
+src-tauri/target
+src-tauri/gen
+hook/target
+src-tauri/hook/ZLauncherHook.dll
+icon_src.png
+out
+*.log
+.DS_Store

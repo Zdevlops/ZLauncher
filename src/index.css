@@ -1,0 +1,300 @@
+@font-face {
+  font-family: "Inter";
+  font-weight: 400;
+  font-display: swap;
+  src: url("/fonts/Inter_400Regular.ttf") format("truetype");
+}
+@font-face {
+  font-family: "Inter";
+  font-weight: 500;
+  font-display: swap;
+  src: url("/fonts/Inter_500Medium.ttf") format("truetype");
+}
+@font-face {
+  font-family: "Inter";
+  font-weight: 600;
+  font-display: swap;
+  src: url("/fonts/Inter_600SemiBold.ttf") format("truetype");
+}
+@font-face {
+  font-family: "Barlow Condensed";
+  font-weight: 500;
+  font-display: swap;
+  src: url("/fonts/BarlowCondensed_500Medium.ttf") format("truetype");
+}
+@font-face {
+  font-family: "Barlow Condensed";
+  font-weight: 600;
+  font-display: swap;
+  src: url("/fonts/BarlowCondensed_600SemiBold.ttf") format("truetype");
+}
+@font-face {
+  font-family: "Barlow Condensed";
+  font-weight: 700;
+  font-display: swap;
+  src: url("/fonts/BarlowCondensed_700Bold.ttf") format("truetype");
+}
+@font-face {
+  font-family: "JetBrains Mono";
+  font-weight: 400;
+  font-display: swap;
+  src: url("/fonts/JetBrainsMono_400Regular.ttf") format("truetype");
+}
+@font-face {
+  font-family: "JetBrains Mono";
+  font-weight: 600;
+  font-display: swap;
+  src: url("/fonts/JetBrainsMono_600SemiBold.ttf") format("truetype");
+}
+
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  --red: #ff2438;
+  --line: #1b1b21;
+}
+
+* {
+  -webkit-tap-highlight-color: transparent;
+  box-sizing: border-box;
+}
+
+html,
+body,
+#root {
+  height: 100%;
+}
+
+body {
+  margin: 0;
+  background: #050507;
+  color: #ededf0;
+  font-family: Inter, sans-serif;
+  -webkit-font-smoothing: antialiased;
+  overscroll-behavior: none;
+  overflow: hidden;
+}
+
+::selection {
+  background: rgba(255, 36, 56, 0.3);
+}
+
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+::-webkit-scrollbar-thumb {
+  background: #24242c;
+  border-radius: 9px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: #33333e;
+}
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+/* ---------- red rim: hitam ujung merah ---------- */
+.rim {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 70;
+  box-shadow:
+    inset 0 0 0 1.5px rgba(255, 36, 56, 0.72),
+    inset 0 0 90px -12px rgba(255, 36, 56, 0.55);
+}
+.rim::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background:
+    radial-gradient(620px 380px at 0% 0%, rgba(255, 36, 56, 0.16), transparent 68%),
+    radial-gradient(720px 460px at 100% 100%, rgba(255, 36, 56, 0.14), transparent 68%);
+}
+.rim::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background:
+    linear-gradient(180deg, rgba(255, 36, 56, 0.34), rgba(255, 36, 56, 0.1) 45%, transparent 96px),
+    linear-gradient(0deg, rgba(255, 36, 56, 0.34), rgba(255, 36, 56, 0.1) 45%, transparent 96px),
+    linear-gradient(90deg, rgba(255, 36, 56, 0.3), rgba(255, 36, 56, 0.09) 45%, transparent 120px),
+    linear-gradient(270deg, rgba(255, 36, 56, 0.3), rgba(255, 36, 56, 0.09) 45%, transparent 120px);
+}
+.brk {
+  position: fixed;
+  width: 28px;
+  height: 28px;
+  pointer-events: none;
+  z-index: 71;
+  border-color: rgba(255, 36, 56, 0.9);
+  border-width: 2px;
+  border-style: solid;
+}
+.brk-tl {
+  top: 12px;
+  left: 12px;
+  border-right: none;
+  border-bottom: none;
+  border-top-left-radius: 3px;
+}
+.brk-tr {
+  top: 12px;
+  right: 12px;
+  border-left: none;
+  border-bottom: none;
+  border-top-right-radius: 3px;
+}
+.brk-bl {
+  bottom: 12px;
+  left: 12px;
+  border-right: none;
+  border-top: none;
+  border-bottom-left-radius: 3px;
+}
+.brk-br {
+  bottom: 12px;
+  right: 12px;
+  border-left: none;
+  border-top: none;
+  border-bottom-right-radius: 3px;
+}
+
+/* ---------- switch ---------- */
+.sw {
+  position: relative;
+  width: 38px;
+  height: 22px;
+  border-radius: 99px;
+  background: #1c1c23;
+  border: 1px solid #2a2a33;
+  transition: background 0.16s, border-color 0.16s, box-shadow 0.16s;
+  flex: none;
+  cursor: pointer;
+  display: block;
+}
+.sw::after {
+  content: "";
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  width: 16px;
+  height: 16px;
+  border-radius: 99px;
+  background: #6b6b7a;
+  transition: transform 0.18s cubic-bezier(0.4, 0, 0.2, 1), background 0.18s;
+}
+.sw[data-on="true"] {
+  background: rgba(255, 36, 56, 0.18);
+  border-color: rgba(255, 36, 56, 0.75);
+  box-shadow: 0 0 14px -4px rgba(255, 36, 56, 0.9);
+}
+.sw[data-on="true"]::after {
+  transform: translateX(16px);
+  background: #ff2438;
+}
+
+/* ---------- sidebar row ---------- */
+.grow-row {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  width: 100%;
+  padding: 8px 10px;
+  border-radius: 9px;
+  text-align: left;
+  transition: background 0.14s;
+  background: transparent;
+  border: none;
+  cursor: pointer;
+  color: inherit;
+  font: inherit;
+}
+.grow-row:hover {
+  background: #101014;
+}
+.grow-row[data-active="true"] {
+  background: linear-gradient(90deg, rgba(255, 36, 56, 0.12), rgba(255, 36, 56, 0) 78%);
+}
+.grow-row[data-active="true"]::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 9px;
+  bottom: 9px;
+  width: 2px;
+  border-radius: 2px;
+  background: var(--red);
+  box-shadow: 0 0 10px rgba(255, 36, 56, 0.85);
+}
+
+:focus-visible {
+  outline: 2px solid rgba(255, 36, 56, 0.85);
+  outline-offset: 2px;
+  border-radius: 7px;
+}
+
+@keyframes eq {
+  0%,
+  100% {
+    transform: scaleY(0.28);
+  }
+  50% {
+    transform: scaleY(1);
+  }
+}
+.eq {
+  transform-origin: bottom;
+  animation: eq 1.1s ease-in-out infinite;
+}
+
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+.spin {
+  animation: spin 0.9s linear infinite;
+}
+
+@keyframes pulseRed {
+  0%,
+  100% {
+    opacity: 0.35;
+    transform: scale(0.96);
+  }
+  50% {
+    opacity: 0.85;
+    transform: scale(1.04);
+  }
+}
+.pulse-red {
+  animation: pulseRed 1.8s ease-in-out infinite;
+}
+
+@keyframes fadeUp {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+.fade-up {
+  animation: fadeUp 0.24s ease-out both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .eq,
+  .spin,
+  .pulse-red,
+  .fade-up {
+    animation: none;
+  }
+}
