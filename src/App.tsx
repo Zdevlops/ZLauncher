@@ -87,14 +87,23 @@ export default function App() {
         ]);
         if (!alive) return;
         setGames(gs);
-        setMatrix(mx);
+        setMatrix(mx.filter((r) => gs.some((g) => g.id === r.id && g.added)));
         setEmulators(em);
         setInfo(ai);
         await loadTweaks(gs);
         const first = gs.find((g) => g.added);
         if (first) setExpanded(new Set([first.id]));
-      } catch {
+      } catch (e) {
         if (!alive) return;
+        if (api.isAndroid) {
+          setGames([]);
+          setMatrix([]);
+          setEmulators([]);
+          setTweaks({});
+          setInfo({ version: "0.1.2", admin: false, os: "android" });
+          setToast(`Gagal memuat data perangkat: ${(e as Error).message}`);
+          return;
+        }
         setGames(MOCK_GAMES);
         setMatrix(MOCK_MATRIX);
         setEmulators(MOCK_EMULATORS);
@@ -337,6 +346,8 @@ export default function App() {
               query={query}
               onOpen={onSelectGame}
               onOpenGithub={() => api.openUrl("https://github.com/Zdevlops")}
+              onAddGame={() => setModal(true)}
+              version={info?.version}
             />
           )}
           {view === "game" && selectedGame && (

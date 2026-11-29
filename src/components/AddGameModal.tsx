@@ -91,7 +91,7 @@ export default function AddGameModal({ games, onAdd, onClose }: AddGameModalProp
               key={g.id}
               className="flex items-center gap-3 p-2 rounded-xl hover:bg-sf2/70"
             >
-              <Tile letter={g.letter} color={g.color} size={34} />
+              <Tile letter={g.letter} color={g.color} size={34} icon={g.icon} />
               <div className="min-w-0 flex-1">
                 <div className="text-[12.5px] font-medium truncate">{g.name}</div>
                 <div className="text-[10px] text-mu font-mono truncate">

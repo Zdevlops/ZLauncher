@@ -7,6 +7,7 @@ export interface DetectedGame {
   kind: GameKind;
   letter: string;
   color: string;
+  icon?: string | null;
   path: string | null;
   installed: boolean;
   added: boolean;

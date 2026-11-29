@@ -56,7 +56,7 @@ export default function GamePage({ game, tweaks, onToggle, onLaunch, onBoost }: 
             className="relative group flex-none"
             aria-label={`Run ${game.name}`}
           >
-            <Tile letter={game.letter} color={game.color} size={92} radius={16} glow />
+            <Tile letter={game.letter} color={game.color} size={92} radius={16} glow icon={game.icon} />
             <span className="absolute inset-0 rounded-2xl grid place-items-center bg-black/55 opacity-0 group-hover:opacity-100 transition">
               <span className="h-10 w-10 rounded-full bg-red text-white grid place-items-center shadow-[0_0_24px_rgba(var(--acc-rgb),.8)]">
                 <IconPlay size={16} />
